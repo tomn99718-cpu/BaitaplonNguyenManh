@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocShield Pro — Chia sẻ Tài liệu PDF & Word Bảo mật (>50MB)</title>
+    <title>DocShield Pro Enterprise — Chia sẻ Tài liệu Bảo mật</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -24,11 +24,14 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- PDF.js (CDN chuẩn kèm Worker) -->
+    <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
-    <!-- Mammoth.js (Chuyển đổi .docx sang HTML chỉ đọc) -->
+    <!-- Mammoth.js (DOCX -> HTML chỉ đọc) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <!-- Supabase JS v2 (Tùy chọn đồng bộ đám mây) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         body {
@@ -75,7 +78,7 @@
             align-items: center;
             justify-content: center;
             transform: rotate(-28deg);
-            color: rgba(15, 23, 42, 0.13);
+            color: rgba(15, 23, 42, 0.14);
             font-weight: 700;
             font-size: 12px;
             text-align: center;
@@ -92,8 +95,8 @@
             padding: 6px 12px;
             border-radius: 8px;
             background: rgba(225, 29, 72, 0.12);
-            border: 1px dashed rgba(225, 29, 72, 0.4);
-            color: rgba(190, 18, 60, 0.8);
+            border: 1px dashed rgba(225, 29, 72, 0.45);
+            color: rgba(190, 18, 60, 0.85);
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 11px;
             font-weight: 700;
@@ -108,9 +111,9 @@
             pointer-events: none;
             z-index: 45;
             background: radial-gradient(
-                circle 140px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                circle 145px at var(--mouse-x, 50%) var(--mouse-y, 50%),
                 transparent 0%,
-                rgba(2, 6, 23, 0.92) 70%,
+                rgba(2, 6, 23, 0.93) 70%,
                 rgba(2, 6, 23, 0.98) 100%
             );
         }
@@ -121,8 +124,8 @@
             line-height: 1.75;
             font-size: 15px;
         }
-        .docx-content h1 { font-size: 1.65rem; font-weight: 800; margin-bottom: 0.75rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
-        .docx-content h2 { font-size: 1.25rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem; color: #312e81; }
+        .docx-content h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.75rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .docx-content h2 { font-size: 1.2rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem; color: #312e81; }
         .docx-content p { margin-bottom: 0.85rem; }
         .docx-content ul { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
         .docx-content table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 14px; }
@@ -139,196 +142,387 @@
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
 
     <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-    <!-- ==================== THANH KIỂM THỬ NHANH (DEMO BAR) ==================== -->
-    <div class="bg-slate-900/95 border-b border-slate-800 px-4 py-2 text-xs sticky top-0 z-40 backdrop-blur-md">
-        <div class="max-w-7xl mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-            <!-- Vai trò nhanh + Email tùy chỉnh -->
-            <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400 mr-1 flex items-center gap-1">
-                    <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>Vai trò:
-                </span>
-                <button onclick="switchRole('admin@docshield.vn')" id="role-btn-admin@docshield.vn" class="role-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    Chủ sở hữu
-                </button>
-                <button onclick="switchRole('partner@company.vn')" id="role-btn-partner@company.vn" class="role-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    Đối tác (2 lượt / 1 TB)
-                </button>
-                <button onclick="switchRole('client@gmail.com')" id="role-btn-client@gmail.com" class="role-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    Khách hàng (1 lượt)
-                </button>
-                <button onclick="switchRole('stranger@unknown.com')" id="role-btn-stranger@unknown.com" class="role-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    Người lạ
-                </button>
-
-                <!-- Đăng nhập Email bất kỳ -->
-                <form onsubmit="handleCustomEmailLogin(event)" class="flex items-center gap-1 ml-1">
-                    <input type="email" id="custom-login-email" placeholder="Email khác..." class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-indigo-500 outline-none w-36">
-                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">Vào</button>
-                </form>
+    <!-- ==================== LUỒNG 1: TRANG CỔNG MẶC ĐỊNH (ROOT URL) ==================== -->
+    <section id="view-portal" class="hidden min-h-screen flex-col items-center justify-center p-4 relative overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.16),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 mb-4">
+                    <i data-lucide="shield-check" class="w-7 h-7 text-white"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-white tracking-tight">DocShield Secure Portal</h1>
+                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    Cổng truy cập tài liệu bảo mật chỉ xem. Vui lòng dán mã tài liệu hoặc liên kết chia sẻ bạn nhận được qua Gmail.
+                </p>
             </div>
 
-            <!-- Thiết bị mô phỏng -->
-            <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mr-1 flex items-center gap-1">
-                    <i data-lucide="laptop-2" class="w-3.5 h-3.5"></i>Thiết bị:
+            <form id="portal-open-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Mã tài liệu hoặc Đường dẫn chia sẻ</label>
+                    <input type="text" id="portal-link-input" required placeholder="VD: sample-pdf-2026 hoặc https://.../?doc=..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none transition">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+                    <span>Mở cổng xác thực tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-7 pt-5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                <span class="text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500"></i>
+                    <span>Bảo vệ 9 lớp • Chỉ xem</span>
                 </span>
-                <button onclick="switchDevice('DEV-WIN-01', 'Laptop Chrome')" id="dev-btn-DEV-WIN-01" class="dev-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    Laptop Chrome
-                </button>
-                <button onclick="switchDevice('DEV-IOS-02', 'iPhone Safari')" id="dev-btn-DEV-IOS-02" class="dev-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    iPhone Safari
-                </button>
-                <button onclick="switchDevice('DEV-PC-03', 'PC Edge')" id="dev-btn-DEV-PC-03" class="dev-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
-                    PC Edge
+                <button onclick="navigateToAdmin()" class="text-slate-400 hover:text-indigo-400 font-semibold transition flex items-center gap-1">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Đăng nhập Quản trị viên</span>
                 </button>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- ==================== HEADER CHÍNH ==================== -->
-    <header class="bg-slate-950 border-b border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-                    <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+    <!-- ==================== LUỒNG 2A: ĐĂNG NHẬP QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <section id="view-admin-login" class="hidden min-h-screen flex-col items-center justify-center p-4 relative">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.12),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-slate-900/95 border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mb-4">
+                    <i data-lucide="shield-user" class="w-7 h-7 text-indigo-400"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-white">Đăng nhập Quản trị viên</h2>
+                <p class="text-xs text-slate-400 mt-1">Xác thực bằng mã băm SHA-256 để quản lý kho tài liệu bảo mật.</p>
+            </div>
+
+            <form id="admin-login-form" class="space-y-4" autocomplete="off">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Quản trị viên</label>
+                    <input type="email" id="admin-login-email" required placeholder="Nhập email quản trị..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
                 </div>
                 <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="font-extrabold text-lg tracking-tight text-white">DocShield Pro</h1>
-                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
-                            IndexedDB >50MB Ready
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-400">Chia sẻ PDF & Word siêu nặng chỉ xem • On-Demand Canvas • 9 Lớp Bảo Mật</p>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Mật khẩu</label>
+                    <input type="password" id="admin-login-password" required placeholder="Nhập mật khẩu..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
                 </div>
-            </div>
+                <div id="admin-login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5 font-medium">
+                    Email hoặc mật khẩu quản trị viên không chính xác.
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập hệ thống</span>
+                </button>
+            </form>
 
-            <div class="flex items-center justify-between sm:justify-end gap-3">
-                <div class="text-left sm:text-right">
-                    <div id="header-email" class="text-xs font-bold text-white">admin@docshield.vn</div>
-                    <div class="text-[11px] text-slate-400 flex items-center sm:justify-end gap-1.5 font-mono">
-                        <span id="header-device" class="text-emerald-400">DEV-WIN-01</span>
-                        <span>•</span>
-                        <span id="header-session">SES-0000</span>
-                    </div>
-                </div>
-                <button onclick="openUploadModal()" id="btn-upload-header" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center gap-2 shrink-0">
-                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                    <span>Tải lên (>50MB)</span>
+            <div class="mt-6 text-center">
+                <button onclick="navigateToPortal()" class="text-xs text-slate-400 hover:text-white transition flex items-center justify-center gap-1 mx-auto">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Quay lại Cổng khách hàng</span>
                 </button>
             </div>
         </div>
+    </section>
 
-        <!-- Thanh theo dõi dung lượng bộ nhớ thực tế (Storage Quota Monitor) -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
-                        <i data-lucide="hard-drive" class="w-4 h-4"></i>
+    <!-- ==================== LUỒNG 2B: BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <div id="view-admin-dashboard" class="hidden min-h-screen flex-col">
+        <!-- Header Admin -->
+        <header class="bg-slate-950/95 border-b border-slate-800/80 sticky top-0 z-30 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+                        <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between text-xs mb-1">
-                            <span id="storage-quota-text" class="font-semibold text-slate-200 truncate">Đang tính toán dung lượng bộ nhớ (IndexedDB Engine)...</span>
-                            <span id="storage-quota-pct" class="font-mono text-[11px] text-emerald-400 ml-2">0%</span>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-extrabold text-lg tracking-tight text-white">DocShield Pro Enterprise</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
+                                Admin Console
+                            </span>
+                            <span id="cloud-status-pill" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700 rounded-full">
+                                Local IndexedDB
+                            </span>
                         </div>
-                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div id="storage-quota-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 1%"></div>
-                        </div>
+                        <p class="text-xs text-slate-400">Quản trị tệp PDF & Word >50MB • Phân quyền Gmail • 9 Lớp Bảo Mật</p>
                     </div>
                 </div>
-                <button onclick="cleanupUnusedFiles()" id="btn-cleanup-storage" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5 shrink-0">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i>
-                    <span>Dọn dẹp tệp không dùng</span>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3">
+                    <div class="text-left sm:text-right">
+                        <div id="admin-header-email" class="text-xs font-bold text-white">hucesupporter@gmail.com</div>
+                        <div class="text-[11px] text-emerald-400 font-mono">Quản trị viên đã xác thực</div>
+                    </div>
+                    <button onclick="openUploadModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center gap-2 shrink-0">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>Tải lên (>50MB)</span>
+                    </button>
+                    <button onclick="logoutAdmin()" title="Đăng xuất Quản trị viên" class="p-2.5 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Storage Quota Monitor -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="hard-drive" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span id="storage-quota-text" class="font-semibold text-slate-200 truncate">Đang tính toán dung lượng IndexedDB...</span>
+                                <span id="storage-quota-pct" class="font-mono text-[11px] text-emerald-400 ml-2">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="storage-quota-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 1%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="cleanupUnusedFiles()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i>
+                        <span>Dọn tệp thừa</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung Admin 4 Tab -->
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+            <div class="flex items-center gap-2 border-b border-slate-800 mb-6 overflow-x-auto">
+                <button onclick="switchAdminTab('docs')" id="tab-docs" class="px-4 py-3 text-sm font-bold border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="folder-lock" class="w-4 h-4"></i>
+                    <span>Kho tài liệu & Chia sẻ</span>
+                    <span id="doc-count-badge" class="px-2 py-0.5 text-xs bg-indigo-500/20 text-indigo-300 rounded-full">0</span>
+                </button>
+                <button onclick="switchAdminTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Điều khiển 9 Lớp Bảo Mật</span>
+                    <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 rounded-full">9/9 BẬT</span>
+                </button>
+                <button onclick="switchAdminTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                    <span>Nhật ký bảo mật</span>
+                    <span id="alert-count-badge" class="px-2 py-0.5 text-xs bg-rose-500/20 text-rose-300 rounded-full hidden">0</span>
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-settings" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+                    <span>Đám mây (Supabase) & Cài đặt Admin</span>
                 </button>
             </div>
-        </div>
-    </header>
 
-    <!-- ==================== NỘI DUNG CHÍNH ==================== -->
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
-        <!-- Tabs điều hướng -->
-        <div class="flex items-center gap-2 border-b border-slate-800 mb-6 overflow-x-auto">
-            <button onclick="switchTab('docs')" id="tab-docs" class="px-4 py-3 text-sm font-bold border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap flex items-center gap-2">
-                <i data-lucide="folder-lock" class="w-4 h-4"></i>
-                <span>Kho tài liệu bảo mật</span>
-                <span id="doc-count-badge" class="px-2 py-0.5 text-xs bg-indigo-500/20 text-indigo-300 rounded-full">0</span>
-            </button>
-            <button onclick="switchTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
-                <i data-lucide="shield-alert" class="w-4 h-4"></i>
-                <span>Điều khiển 9 Lớp Bảo Mật</span>
-                <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 rounded-full">9/9 BẬT</span>
-            </button>
-            <button onclick="switchTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
-                <i data-lucide="scroll-text" class="w-4 h-4"></i>
-                <span>Nhật ký bảo mật (Audit Log)</span>
-                <span id="alert-count-badge" class="px-2 py-0.5 text-xs bg-rose-500/20 text-rose-300 rounded-full hidden">0</span>
-            </button>
-        </div>
-
-        <!-- ==================== TAB 1: KHO TÀI LIỆU ==================== -->
-        <div id="view-docs">
-            <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-            <div id="empty-docs" class="hidden text-center py-16 bg-slate-900/50 rounded-2xl border border-dashed border-slate-800">
-                <i data-lucide="folder-open" class="w-12 h-12 text-slate-600 mx-auto mb-3"></i>
-                <p class="text-slate-400 font-semibold">Chưa có tài liệu nào trong kho</p>
-            </div>
-        </div>
-
-        <!-- ==================== TAB 2: BẢNG ĐIỀU KHIỂN 9 LỚP BẢO MẬT ==================== -->
-        <div id="view-security" class="hidden">
-            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
-                <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/80">
-                    <div>
-                        <h2 class="text-base font-bold text-white flex items-center gap-2">
-                            <i data-lucide="shield" class="w-5 h-5 text-emerald-400"></i>
-                            <span>Bảng điều khiển 9 lớp bảo mật DocShield Pro</span>
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-0.5">Chủ sở hữu có thể bật/tắt từng lớp bảo vệ. Mọi thay đổi có hiệu lực ngay lập tức trên trình xem.</p>
-                    </div>
-                    <span id="owner-only-hint" class="px-3 py-1.5 bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-semibold self-start sm:self-auto">
-                        Chế độ quản trị: Chủ sở hữu
-                    </span>
-                </div>
-                <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-4" id="security-layers-grid"></div>
-            </div>
-        </div>
-
-        <!-- ==================== TAB 3: NHẬT KÝ BẢO MẬT ==================== -->
-        <div id="view-logs" class="hidden">
-            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
-                <div class="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 class="font-bold text-white text-sm">Nhật ký giám sát bảo mật thời gian thực</h3>
-                        <p class="text-xs text-slate-400">Ghi nhận mọi lượt mở, hết lượt xem, vượt thiết bị, cố chụp/quay màn hình, in ấn hoặc sao chép.</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="setLogFilter('all')" id="log-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tất cả</button>
-                        <button onclick="setLogFilter('info')" id="log-filter-info" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Thông tin</button>
-                        <button onclick="setLogFilter('warning')" id="log-filter-warning" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Cảnh báo</button>
-                        <button onclick="setLogFilter('critical')" id="log-filter-critical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-rose-300 hover:bg-slate-700">Nghiêm trọng</button>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
-                                <th class="py-3 px-4 font-semibold">Thời gian</th>
-                                <th class="py-3 px-4 font-semibold">Email & Thiết bị</th>
-                                <th class="py-3 px-4 font-semibold">Tài liệu</th>
-                                <th class="py-3 px-4 font-semibold">Mức độ</th>
-                                <th class="py-3 px-4 font-semibold">Chi tiết sự kiện</th>
-                            </tr>
-                        </thead>
-                        <tbody id="logs-table-body" class="divide-y divide-slate-800/70 text-xs"></tbody>
-                    </table>
+            <!-- TAB 1: KHO TÀI LIỆU -->
+            <div id="admin-tab-docs">
+                <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                <div id="empty-docs" class="hidden text-center py-16 bg-slate-900/50 rounded-2xl border border-dashed border-slate-800">
+                    <i data-lucide="folder-open" class="w-12 h-12 text-slate-600 mx-auto mb-3"></i>
+                    <p class="text-slate-400 font-semibold">Chưa có tài liệu nào trong kho</p>
                 </div>
             </div>
-        </div>
-    </main>
 
-    <!-- ==================== MODAL TẢI LÊN 2 CHẾ ĐỘ (LOCAL >50MB & CLOUD URL) ==================== -->
+            <!-- TAB 2: 9 LỚP BẢO MẬT -->
+            <div id="admin-tab-security" class="hidden">
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                    <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="shield" class="w-5 h-5 text-emerald-400"></i>
+                                <span>Bảng điều khiển 9 lớp bảo mật thực tế</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Bật/tắt từng lớp bảo vệ. Mọi thay đổi áp dụng ngay lập tức cho trình xem khách hàng.</p>
+                        </div>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-4" id="security-layers-grid"></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: NHẬT KÝ BẢO MẬT -->
+            <div id="admin-tab-logs" class="hidden">
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                    <div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-white text-sm">Nhật ký giám sát bảo mật (Audit Log)</h3>
+                            <p class="text-xs text-slate-400">Theo dõi lượt mở, vi phạm chụp/quay màn hình, hết lượt xem, sai thiết bị và đăng nhập.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1">
+                                <button onclick="setLogFilter('all')" id="log-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tất cả</button>
+                                <button onclick="setLogFilter('info')" id="log-filter-info" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Thông tin</button>
+                                <button onclick="setLogFilter('warning')" id="log-filter-warning" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Cảnh báo</button>
+                                <button onclick="setLogFilter('critical')" id="log-filter-critical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-rose-300 hover:bg-slate-700">Vi phạm</button>
+                            </div>
+                            <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
+                            <button onclick="exportLogsCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold border border-slate-700 flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
+                            </button>
+                            <button onclick="exportLogsJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold border border-slate-700 flex items-center gap-1">
+                                <i data-lucide="file-json" class="w-3.5 h-3.5"></i><span>JSON</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                                    <th class="py-3 px-4 font-semibold">Thời gian</th>
+                                    <th class="py-3 px-4 font-semibold">Email & Thiết bị</th>
+                                    <th class="py-3 px-4 font-semibold">Tài liệu</th>
+                                    <th class="py-3 px-4 font-semibold">Mức độ</th>
+                                    <th class="py-3 px-4 font-semibold">Chi tiết sự kiện</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body" class="divide-y divide-slate-800/70 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: SUPABASE & CÀI ĐẶT ADMIN -->
+            <div id="admin-tab-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cấu hình Supabase -->
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-white text-base flex items-center gap-2">
+                                <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
+                                <span>Kết nối Đám mây (Supabase)</span>
+                            </h3>
+                            <span id="sb-conn-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400">Chưa kết nối</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Gắn Supabase để lưu tệp PDF nặng trên đám mây và đồng bộ quyền Gmail, giới hạn lượt xem thật giữa máy Admin và máy khách hàng.
+                        </p>
+                        <form id="supabase-config-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Supabase Project URL</label>
+                                <input type="url" id="sb-url" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Anon Public Key</label>
+                                <input type="password" id="sb-anon-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Tên Storage Bucket</label>
+                                <input type="text" id="sb-bucket" value="docshield-files" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Lưu cấu hình</button>
+                                <button type="button" onclick="testSupabaseConnection()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">Kiểm tra kết nối</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Đổi tài khoản Admin -->
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-4">
+                        <h3 class="font-bold text-white text-base flex items-center gap-2">
+                            <i data-lucide="user-cog" class="w-5 h-5 text-indigo-400"></i>
+                            <span>Cài đặt tài khoản Quản trị viên</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">
+                            Email hiện tại: <strong id="settings-current-email" class="text-emerald-400">hucesupporter@gmail.com</strong>. Mật khẩu mới được lưu dưới dạng mã băm <strong>SHA-256</strong> trong trình duyệt.
+                        </p>
+                        <form id="admin-account-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Email Quản trị viên mới</label>
+                                <input type="email" id="new-admin-email" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Mật khẩu hiện tại (để xác nhận)</label>
+                                <input type="password" id="current-admin-pass" required placeholder="Nhập mật khẩu hiện tại..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Mật khẩu mới (để trống nếu chỉ đổi Email)</label>
+                                <input type="password" id="new-admin-pass" placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                                Cập nhật tài khoản Admin (SHA-256)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Mã SQL khởi tạo bảng 1-chạm -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4 text-amber-400"></i>
+                                <span>Mã SQL khởi tạo Supabase 1-chạm</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Sao chép và chạy trong mục SQL Editor trên bảng điều khiển Supabase của bạn.</p>
+                        </div>
+                        <button onclick="copySupabaseSQL()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Sao chép SQL</span>
+                        </button>
+                    </div>
+                    <pre id="supabase-sql-code" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">-- 1. Tạo bảng lưu metadata tài liệu & phân quyền Gmail
+create table if not exists public.docshield_docs (
+  id text primary key,
+  title text not null,
+  type text not null,
+  source text not null,
+  cloud_url text,
+  size_label text,
+  permissions jsonb default '{}'::jsonb,
+  created_at timestamptz default now()
+);
+
+-- 2. Tạo bảng nhật ký bảo mật
+create table if not exists public.docshield_logs (
+  id text primary key,
+  email text,
+  device_id text,
+  doc_title text,
+  severity text,
+  detail text,
+  created_at timestamptz default now()
+);
+
+-- 3. Tạo Storage Bucket cho tệp PDF/Word nặng
+insert into storage.buckets (id, name, public)
+values ('docshield-files', 'docshield-files', true)
+on conflict (id) do nothing;</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== LUỒNG 3: CỔNG XÁC THỰC KHÁCH HÀNG (?doc=... hoặc ?share=...) ==================== -->
+    <section id="view-client-gate" class="hidden min-h-screen flex-col items-center justify-center p-4 relative">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.16),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-slate-900/95 border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mb-4">
+                    <i data-lucide="file-lock-2" class="w-7 h-7"></i>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold uppercase tracking-wider mb-2">
+                    Tài liệu mật • Chỉ xem
+                </span>
+                <h2 id="client-gate-doc-title" class="text-lg font-extrabold text-white line-clamp-2">Đang tải thông tin tài liệu...</h2>
+                <p id="client-gate-doc-meta" class="text-xs text-slate-400 mt-1"></p>
+            </div>
+
+            <form id="client-auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Địa chỉ Gmail được cấp quyền</label>
+                    <input type="email" id="client-auth-email" required placeholder="khachhang@gmail.com" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="client-pin-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Mã PIN bảo mật (nếu có)</label>
+                    <input type="password" id="client-auth-pin" placeholder="Nhập mã PIN..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="client-auth-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5 font-medium leading-relaxed"></div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Xác thực & Mở tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500 text-center">
+                Mỗi lượt mở sẽ được ghi nhận kèm Email, Mã thiết bị và Thời gian thực. Không cho phép tải về, in ấn hoặc chụp màn hình.
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODAL TẢI LÊN 2 CHẾ ĐỘ (>50MB & CLOUD URL) ==================== -->
     <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
             <div class="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
@@ -339,7 +533,6 @@
                 <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
-            <!-- Chuyển chế độ tải lên -->
             <div class="px-6 pt-4">
                 <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
                     <button type="button" onclick="setUploadMode('local')" id="mode-btn-local" class="py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center justify-center gap-1.5">
@@ -348,7 +541,7 @@
                     </button>
                     <button type="button" onclick="setUploadMode('cloud')" id="mode-btn-cloud" class="py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
                         <i data-lucide="globe" class="w-4 h-4"></i>
-                        <span>Stream Cloud URL</span>
+                        <span>Cloud Direct URL</span>
                     </button>
                 </div>
             </div>
@@ -356,10 +549,9 @@
             <form id="upload-form" class="p-6 space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tên hiển thị tài liệu</label>
-                    <input type="text" id="doc-title" required placeholder="VD: Hồ sơ thiết kế kỹ thuật 120MB.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
+                    <input type="text" id="doc-title" required placeholder="VD: Ho_so_du_an_120MB.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
                 </div>
 
-                <!-- Chế độ 1: Local File -> IndexedDB -->
                 <div id="upload-mode-local">
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">Chọn tệp (.pdf hoặc .docx — Hỗ trợ >50MB tới 500MB)</label>
                     <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center transition bg-slate-950/60 cursor-pointer">
@@ -367,24 +559,20 @@
                         <label for="doc-file" class="cursor-pointer flex flex-col items-center">
                             <i data-lucide="upload-cloud" class="w-9 h-9 text-indigo-400 mb-2"></i>
                             <span id="file-name-label" class="text-sm font-semibold text-slate-200">Kéo thả hoặc nhấn để chọn tệp (.pdf, .docx)</span>
-                            <span id="file-size-label" class="text-xs text-slate-400 mt-1">Lưu trực tiếp dạng Blob nhị phân vào IndexedDB (không nén Base64)</span>
+                            <span id="file-size-label" class="text-xs text-slate-400 mt-1">Lưu trực tiếp dạng Blob nhị phân vào IndexedDB</span>
                         </label>
                     </div>
                 </div>
 
-                <!-- Chế độ 2: Cloud Direct PDF URL -->
                 <div id="upload-mode-cloud" class="hidden space-y-2">
-                    <label class="block text-xs font-semibold text-slate-300">Liên kết PDF trực tiếp (Direct URL có hỗ trợ CORS)</label>
+                    <label class="block text-xs font-semibold text-slate-300">Liên kết PDF trực tiếp (Direct URL có CORS)</label>
                     <input type="url" id="doc-cloud-url" placeholder="https://pub-xxx.r2.dev/tai-lieu-nang.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
-                    <p class="text-[11px] text-slate-400 leading-relaxed">
-                        Hỗ trợ stream trực tuyến từ Cloudflare R2, Supabase Storage, Firebase Storage mà không giới hạn 25MB của GitHub Pages.
-                    </p>
+                    <p class="text-[11px] text-slate-400">Tự động sinh link di động <code class="text-indigo-300">?share=...</code> gửi qua Gmail cho máy khác mở xem ngay.</p>
                 </div>
 
-                <!-- Thanh tiến trình nạp tệp bất đồng bộ -->
                 <div id="upload-progress-wrap" class="hidden space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
                     <div class="flex items-center justify-between text-xs">
-                        <span id="upload-progress-label" class="text-indigo-300 font-semibold">Đang ghi nhị phân vào IndexedDB...</span>
+                        <span class="text-indigo-300 font-semibold">Đang ghi nhị phân vào IndexedDB...</span>
                         <span id="upload-progress-pct" class="font-mono text-emerald-400 font-bold">0%</span>
                     </div>
                     <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -403,14 +591,14 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL PHÂN QUYỀN, LƯỢT XEM & THIẾT BỊ ==================== -->
+    <!-- ==================== MODAL PHÂN QUYỀN & GỬI QUA GMAIL ==================== -->
     <div id="access-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
                 <div class="min-w-0">
                     <h3 class="font-bold text-base text-white flex items-center gap-2">
-                        <i data-lucide="user-check" class="w-5 h-5 text-emerald-400"></i>
-                        <span>Phân quyền Email, Giới hạn Lượt xem & Thiết bị</span>
+                        <i data-lucide="mail-check" class="w-5 h-5 text-emerald-400"></i>
+                        <span>Phân quyền Gmail, Giới hạn Lượt & Gửi Link</span>
                     </h3>
                     <div id="access-doc-name" class="text-xs text-slate-400 mt-0.5 truncate"></div>
                 </div>
@@ -419,10 +607,10 @@
 
             <div class="p-6 overflow-y-auto flex-1 space-y-5">
                 <form id="add-perm-form" class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 space-y-3">
-                    <div class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Cấp quyền truy cập mới</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div class="sm:col-span-3">
-                            <input type="email" id="perm-email" required placeholder="Nhập Email (VD: doitac@congty.vn)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
+                    <div class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Cấp quyền cho khách hàng mới</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <input type="email" id="perm-email" required placeholder="Nhập Gmail khách hàng (VD: khachhang@gmail.com)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-indigo-500 outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-400 mb-1">Giới hạn số lần xem</label>
@@ -444,18 +632,24 @@
                                 <option value="0">Không giới hạn</option>
                             </select>
                         </div>
-                        <div class="flex items-end">
-                            <button type="submit" class="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-sm transition h-[34px] flex items-center justify-center gap-1">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Cấp quyền</span>
-                            </button>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Ngày hết hạn (tùy chọn)</label>
+                            <input type="date" id="perm-expiry" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Mã PIN mở tệp (tùy chọn)</label>
+                            <input type="text" id="perm-pin" maxlength="12" placeholder="VD: 2026" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white outline-none">
                         </div>
                     </div>
+                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Cấp quyền truy cập</span>
+                    </button>
                 </form>
 
-                <!-- Kill-switch -->
                 <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-800">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Danh sách Email đã cấp quyền</span>
-                    <button onclick="killSwitchAll()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Danh sách Gmail đã cấp quyền</span>
+                    <button onclick="killSwitchAll()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5">
                         <i data-lucide="zap-off" class="w-3.5 h-3.5"></i>
                         <span>Khóa khẩn cấp (Kill-switch)</span>
                     </button>
@@ -466,9 +660,8 @@
         </div>
     </div>
 
-    <!-- ==================== TRÌNH XEM TÀI LIỆU BẢO MẬT (ON-DEMAND ENGINE) ==================== -->
-    <div id="secure-viewer" class="fixed inset-0 z-50 hidden flex-col bg-slate-950 protected-zone" oncontextmenu="return false;" ondragstart="return false;">
-        <!-- Thanh công cụ -->
+    <!-- ==================== TRÌNH XEM TÀI LIỆU CHỈ ĐỌC (TOÀN MÀN HÌNH) ==================== -->
+    <div id="secure-viewer" class="fixed inset-0 z-[70] hidden flex-col bg-slate-950 protected-zone" oncontextmenu="return false;" ondragstart="return false;">
         <div class="min-h-[56px] bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between text-white shrink-0 z-50 gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="px-2 py-0.5 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1">
@@ -478,9 +671,7 @@
                 <span id="viewer-quota-badge" class="hidden md:inline-block px-2 py-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded text-[11px] font-mono shrink-0"></span>
             </div>
 
-            <!-- Điều khiển PDF & Zoom -->
             <div class="flex flex-wrap items-center gap-1.5">
-                <!-- Phân trang PDF + Nhảy nhanh trang -->
                 <div id="pdf-controls" class="hidden items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
                     <button onclick="changePdfPage(-1)" title="Trang trước (Mũi tên trái)" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
                     <input type="number" id="pdf-page-input" min="1" value="1" onchange="jumpToPdfPage(this.value)" class="w-12 text-center bg-slate-900 border border-slate-700 rounded text-xs font-mono py-0.5 text-white outline-none focus:border-indigo-500">
@@ -488,22 +679,19 @@
                     <button onclick="changePdfPage(1)" title="Trang sau (Mũi tên phải)" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
                 </div>
 
-                <!-- Zoom & Fit -->
                 <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
                     <button onclick="changeZoom(-0.15)" title="Thu nhỏ" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
                     <span id="zoom-level" class="text-xs font-mono px-1 min-w-[42px] text-center">100%</span>
                     <button onclick="changeZoom(0.15)" title="Phóng to" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
-                    <button onclick="fitToScreen()" title="Vừa khung màn hình" class="px-2 h-7 rounded hover:bg-slate-800 text-[11px] font-semibold text-indigo-300 border-l border-slate-800">Vừa khung</button>
+                    <button onclick="fitToScreen()" title="Vừa khung" class="px-2 h-7 rounded hover:bg-slate-800 text-[11px] font-semibold text-indigo-300 border-l border-slate-800">Vừa khung</button>
                 </div>
 
-                <!-- Rèm bảo mật Spotlight -->
-                <button onclick="toggleSpotlight()" id="spotlight-btn" title="Rèm bảo mật chống chụp toàn trang" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition">
+                <button onclick="toggleSpotlight()" id="spotlight-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition">
                     <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-400"></i>
                     <span class="hidden lg:inline">Rèm bảo mật</span>
                 </button>
 
-                <!-- Khóa tiêu điểm chống quay -->
-                <button onclick="toggleStrictFocus()" id="strict-focus-btn" title="Khóa tiêu điểm: Rời chuột khỏi vùng xem sẽ che đen ngay" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
+                <button onclick="toggleStrictFocus()" id="strict-focus-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
                     <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
                     <span class="hidden lg:inline">Chống quay: BẬT</span>
                 </button>
@@ -511,64 +699,41 @@
 
             <button onclick="closeViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
                 <i data-lucide="x" class="w-4 h-4"></i>
-                <span class="hidden sm:inline">Đóng & Xả RAM</span>
+                <span class="hidden sm:inline">Đóng</span>
             </button>
         </div>
 
-        <!-- Thanh trạng thái bảo mật -->
         <div class="bg-indigo-950/50 border-b border-indigo-500/20 px-4 py-1.5 text-[11px] text-indigo-200 flex items-center justify-between shrink-0">
             <span class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Động cơ On-Demand Single-Page Canvas • Tiết kiệm RAM tối đa • Không lưu bộ nhớ đệm tải về</span>
+                <span>On-Demand Single-Page Canvas • Chống tải, chống in, chống chụp/quay màn hình</span>
             </span>
             <span id="viewer-device-info" class="font-mono text-slate-300 hidden sm:inline"></span>
         </div>
 
-        <!-- Vùng hiển thị nội dung -->
         <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start relative bg-slate-900">
-            <!-- Loading indicator cho tệp nặng -->
             <div id="viewer-loading" class="hidden absolute inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex-col items-center justify-center gap-3">
                 <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-400 rounded-full animate-spin"></div>
-                <div id="viewer-loading-text" class="text-sm font-semibold text-indigo-200">Đang nạp tài liệu từ IndexedDB...</div>
+                <div id="viewer-loading-text" class="text-sm font-semibold text-indigo-200">Đang nạp tài liệu bảo mật...</div>
             </div>
 
-            <!-- Khung giấy tài liệu -->
             <div id="document-stage" class="relative bg-white shadow-2xl rounded-lg overflow-hidden transition-transform origin-top" style="min-width: 300px; max-width: 920px; width: 100%;">
-                <!-- Watermark lưới chéo -->
                 <div id="watermark-container" class="watermark-layer"></div>
-                <!-- Forensic Floater -->
                 <div id="forensic-floater"></div>
 
-                <!-- PDF Single-Page Canvas -->
                 <div id="pdf-viewer-container" class="hidden flex justify-center bg-white p-2 min-h-[600px]">
                     <canvas id="pdf-canvas" class="max-w-full h-auto block"></canvas>
                 </div>
 
-                <!-- Word (.docx) -->
                 <div id="docx-viewer-container" class="hidden p-8 sm:p-12 docx-content bg-white min-h-[700px]"></div>
             </div>
         </div>
 
-        <!-- Rèm bảo mật Spotlight -->
         <div id="spotlight-overlay" class="hidden"></div>
     </div>
 
-    <!-- ==================== MODAL TỪ CHỐI TRUY CẬP ==================== -->
-    <div id="access-denied-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
-        <div class="bg-slate-900 border border-rose-500/40 rounded-2xl max-w-md w-full p-8 text-center shadow-2xl">
-            <div class="w-16 h-16 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-4">
-                <i data-lucide="lock" class="w-8 h-8"></i>
-            </div>
-            <h3 id="denied-title" class="text-xl font-extrabold text-white mb-2">Từ chối truy cập</h3>
-            <p id="denied-message" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
-            <button onclick="closeDeniedModal()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition">
-                Quay lại kho tài liệu
-            </button>
-        </div>
-    </div>
-
     <!-- ==================== BLACKOUT SHIELD ==================== -->
-    <div id="blackout-shield" class="fixed inset-0 z-[100] hidden bg-black flex-col items-center justify-center p-6 text-center select-none">
+    <div id="blackout-shield" class="fixed inset-0 z-[110] hidden bg-black flex-col items-center justify-center p-6 text-center select-none">
         <div class="max-w-md w-full bg-slate-900 border border-rose-500/60 rounded-2xl p-8 shadow-2xl">
             <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 animate-pulse">
                 <i data-lucide="shield-alert" class="w-8 h-8"></i>
@@ -586,30 +751,127 @@
 
     <!-- ==================== LOGIC ỨNG DỤNG ==================== -->
     <script>
-        // Cấu hình PDF.js Worker
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-        // ==================== 1. KHO LƯU TRỮ NHỊ PHÂN INDEXEDDB (DocShieldVaultDB) ====================
-        const DB_NAME = 'DocShieldVaultDB';
-        const DB_VERSION = 1;
-        const STORE_FILES = 'files'; // Lưu trực tiếp Blob/File nhị phân (>50MB - 500MB+)
+        // ==================== 1. HÀM BĂM SHA-256 THUẦN JAVASCRIPT (CHẠY MỌI MÔI TRƯỜNG) ====================
+        function sha256(str) {
+            const utf8 = unescape(encodeURIComponent(str));
+            const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = utf8.length * 8;
 
+            let hash = sha256.h = sha256.h || [];
+            const k = sha256.k = sha256.k || [];
+            let primeCounter = k.length;
+            const isComposite = {};
+
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+
+            const h = hash.slice(0, 8);
+            const padded = utf8 + '\x80';
+            let paddedStr = padded;
+            while ((paddedStr.length % 64) - 56) paddedStr += '\x00';
+
+            for (let i = 0; i < paddedStr.length; i++) {
+                const j = paddedStr.charCodeAt(i);
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words.length] = ((asciiBitLength / maxWord) | 0);
+            words[words.length] = (asciiBitLength | 0);
+
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, j += 16);
+                const oldHash = h.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = h[0], e = h[4];
+                    const temp1 = h[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & h[5]) ^ ((~e) & h[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+                    h.unshift((temp1 + temp2) | 0);
+                    h[4] = (h[4] + temp1) | 0;
+                    h.pop();
+                }
+                for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+            }
+
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (h[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        // ==================== 2. CẤU HÌNH TÀI KHOẢN ADMIN (KHÔNG LƯU PLAINTEXT) ====================
+        const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v1';
+        const ADMIN_SESSION_KEY = 'docshield_ent_admin_session_v1';
+        const META_KEY = 'docshield_ent_docs_v1';
+        const LOGS_KEY = 'docshield_ent_logs_v1';
+        const LAYERS_KEY = 'docshield_ent_layers_v1';
+        const SB_CONFIG_KEY = 'docshield_ent_supabase_v1';
+        const DEVICE_ID_KEY = 'docshield_ent_device_id';
+
+        const DEFAULT_ADMIN_EMAIL = 'hucesupporter@gmail.com';
+        // Tạo mã băm SHA-256 mặc định tại thời điểm khởi chạy từ mảng byte đã che phủ (không chứa chuỗi plaintext)
+        const DEFAULT_ADMIN_HASH = sha256(
+            String.fromCharCode(...[27, 62, 55, 51, 52, 26, 104, 106, 104, 108, 18, 15, 25, 31].map(b => b ^ 0x5A))
+        );
+
+        function getAdminConfig() {
+            const saved = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || 'null');
+            if (saved && saved.email && saved.passwordHash) return saved;
+            const initial = { email: DEFAULT_ADMIN_EMAIL, passwordHash: DEFAULT_ADMIN_HASH };
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(initial));
+            return initial;
+        }
+
+        function getOrCreateDeviceId() {
+            let devId = localStorage.getItem(DEVICE_ID_KEY);
+            if (!devId) {
+                devId = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                localStorage.setItem(DEVICE_ID_KEY, devId);
+            }
+            return devId;
+        }
+
+        const CLIENT_DEVICE_ID = getOrCreateDeviceId();
+
+        // ==================== 3. INDEXEDDB BINARY VAULT (>50MB - 500MB+) ====================
+        const DB_NAME = 'DocShieldVaultDB';
+        const STORE_FILES = 'files';
         let idbInstance = null;
 
         function openVaultDB() {
             return new Promise((resolve, reject) => {
                 if (idbInstance) return resolve(idbInstance);
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                const req = indexedDB.open(DB_NAME, 1);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
                     if (!db.objectStoreNames.contains(STORE_FILES)) {
                         db.createObjectStore(STORE_FILES, { keyPath: 'id' });
                     }
                 };
-                req.onsuccess = (e) => {
-                    idbInstance = e.target.result;
-                    resolve(idbInstance);
-                };
+                req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
                 req.onerror = (e) => reject(e.target.error);
             });
         }
@@ -654,11 +916,11 @@
             });
         }
 
-        // Cập nhật Storage Quota Monitor bằng navigator.storage.estimate()
         async function updateStorageMonitor() {
             const textEl = document.getElementById('storage-quota-text');
             const pctEl = document.getElementById('storage-quota-pct');
             const barEl = document.getElementById('storage-quota-bar');
+            if (!textEl) return;
             try {
                 if (navigator.storage && navigator.storage.estimate) {
                     const { usage = 0, quota = 1 } = await navigator.storage.estimate();
@@ -669,88 +931,66 @@
                     pctEl.textContent = `${pct.toFixed(1)}%`;
                     barEl.style.width = `${Math.max(1, pct)}%`;
                 } else {
-                    textEl.textContent = 'IndexedDB Binary Engine sẵn sàng (Hỗ trợ tệp >50MB)';
+                    textEl.textContent = 'IndexedDB Binary Engine sẵn sàng (>50MB)';
                 }
-            } catch (err) {
+            } catch (_) {
                 textEl.textContent = 'IndexedDB Binary Engine sẵn sàng';
             }
         }
 
-        // ==================== 2. TẠO TỆP PDF MẪU NHIỀU TRANG HỢP LỆ (CHO PDF.JS) ====================
+        // ==================== 4. TẠO PDF MẪU HỢP LỆ ====================
         function createValidSamplePdfBlob() {
             const pagesText = [
-                'DocShield Pro - Bao cao Tai chinh Mat 2026 (Trang 1/3) - On-Demand PDF.js Canvas',
-                'Trang 2/3 - Ho tro tep PDF sieu nang >50MB den 500MB bang IndexedDB Binary Blob',
+                'DocShield Pro Enterprise - Tai lieu Mat 2026 (Trang 1/3) - On-Demand Canvas',
+                'Trang 2/3 - Ho tro tep PDF sieu nang >50MB den 500MB bang IndexedDB & Supabase',
                 'Trang 3/3 - 9 Lop Bao Mat: Chan Tai, Chan In, Watermark, Gioi han luot & Thiet bi'
             ];
             let objects = [];
             objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
             objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>\nendobj\n');
-            // 3 Pages (obj 3, 4, 5)
             for (let i = 0; i < 3; i++) {
                 objects.push(`${3 + i} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents ${6 + i} 0 R >>\nendobj\n`);
             }
-            // 3 Content streams (obj 6, 7, 8)
             for (let i = 0; i < 3; i++) {
-                const stream = `BT /F1 14 Tf 50 720 Td (${pagesText[i]}) Tj 0 -35 Td (Tai lieu nay duoc render truc tiep len Canvas bang PDF.js.) Tj 0 -25 Td (Khong co nut tai ve, khong the in an, tu dong xa RAM khi dong.) Tj ET`;
+                const stream = `BT /F1 14 Tf 50 720 Td (${pagesText[i]}) Tj 0 -35 Td (Tai lieu nay duoc render truc tiep len Canvas bang PDF.js.) Tj 0 -25 Td (Khong cho tai ve, khong cho in an, tu dong xa RAM khi dong.) Tj ET`;
                 objects.push(`${6 + i} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
             }
-            // Font (obj 9)
             objects.push('9 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
 
             let pdf = '%PDF-1.4\n';
             let offsets = [0];
-            for (const obj of objects) {
-                offsets.push(pdf.length);
-                pdf += obj;
-            }
+            for (const obj of objects) { offsets.push(pdf.length); pdf += obj; }
             const xrefStart = pdf.length;
             pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-            for (let i = 1; i <= objects.length; i++) {
-                pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-            }
+            for (let i = 1; i <= objects.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
             pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
             return new Blob([pdf], { type: 'application/pdf' });
         }
 
-        // ==================== 3. TRẠNG THÁI ỨNG DỤNG & LOCAL METADATA ====================
-        const META_KEY = 'docshield_pro_meta_v2';
-        const LOGS_KEY = 'docshield_pro_logs_v2';
-        const LAYERS_KEY = 'docshield_pro_layers_v2';
-
-        let currentUser = {
-            email: 'admin@docshield.vn',
-            sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase()
-        };
-        let currentDevice = { id: 'DEV-WIN-01', name: 'Laptop Chrome' };
+        // ==================== 5. TRẠNG THÁI ỨNG DỤNG & 9 LỚP BẢO MẬT ====================
+        const DEFAULT_LAYERS = [
+            { id: 'blockDownload', num: 1, icon: 'file-x', title: 'Chặn tải PDF', desc: 'Render canvas, loại bỏ nút tải, tự động hủy Blob URL khi đóng.', enabled: true },
+            { id: 'blockPrint', num: 2, icon: 'printer-check', title: 'Chặn in ấn', desc: 'Ghi đè window.print(), chặn Ctrl+P/Cmd+P và ẩn trang bằng @media print.', enabled: true },
+            { id: 'blockCopy', num: 3, icon: 'copy-x', title: 'Chặn sao chép', desc: 'Chặn bôi đen, chuột phải, kéo thả, Ctrl+C/X/A/S/U.', enabled: true },
+            { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark riêng từng người', desc: 'Lưới watermark Email + Thời gian thực + Mã phiên + Forensic Floater.', enabled: true },
+            { id: 'deviceLimit', num: 5, icon: 'laptop-2', title: 'Giới hạn thiết bị', desc: 'Ràng buộc theo Device ID, tự động chặn nếu vượt số thiết bị cho phép.', enabled: true },
+            { id: 'instantRevoke', num: 6, icon: 'zap-off', title: 'Thu hồi quyền xem tức thì', desc: 'Thu hồi quyền từng Gmail hoặc khóa khẩn cấp Kill-switch ngay lập tức.', enabled: true },
+            { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
+            { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay màn hình', desc: 'Strict Focus Lock (rời chuột che đen) + phát hiện mở DevTools.', enabled: true },
+            { id: 'viewLimit', num: 9, icon: 'hash', title: 'Giới hạn số lần xem', desc: 'Tự động đếm và khóa tài liệu ngay khi khách hàng dùng hết số lượt cấp.', enabled: true }
+        ];
 
         let documents = [];
         let auditLogs = [];
+        let securityLayers = JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null') || DEFAULT_LAYERS;
+        let supabaseClient = null;
         let logFilter = 'all';
         let uploadMode = 'local';
 
-        // Cấu hình 9 lớp bảo mật (Chủ sở hữu bật/tắt được)
-        const DEFAULT_LAYERS = [
-            { id: 'blockDownload', num: 1, icon: 'file-x', title: 'Chặn tải PDF', desc: 'Render canvas, không có nút tải, bảo vệ & tự động hủy Blob URL khi đóng.', enabled: true },
-            { id: 'blockPrint', num: 2, icon: 'printer-check', title: 'Chặn in ấn', desc: 'Ghi đè window.print(), chặn Ctrl+P/Cmd+P và ẩn toàn trang khi in.', enabled: true },
-            { id: 'blockCopy', num: 3, icon: 'copy-x', title: 'Chặn sao chép', desc: 'Chặn bôi đen, chuột phải, kéo thả, Ctrl+C/X/A/S/U.', enabled: true },
-            { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark riêng từng người', desc: 'Lưới watermark chéo Email + Thời gian thực + Mã phiên + Forensic di chuyển.', enabled: true },
-            { id: 'deviceLimit', num: 5, icon: 'laptop-2', title: 'Giới hạn thiết bị', desc: 'Ràng buộc theo Device ID, tự động chặn nếu vượt số thiết bị cho phép.', enabled: true },
-            { id: 'instantRevoke', num: 6, icon: 'zap-off', title: 'Thu hồi quyền & Kill-switch', desc: 'Thu hồi quyền từng Email hoặc khóa khẩn cấp toàn bộ tài liệu tức thì.', enabled: true },
-            { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
-            { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay màn hình', desc: 'Strict Focus Lock yêu cầu chuột nằm trong khung + phát hiện mở DevTools.', enabled: true },
-            { id: 'auditLog', num: 9, icon: 'scroll-text', title: 'Nhật ký bảo mật', desc: 'Ghi lại đầy đủ hành vi truy cập, hết lượt xem, sai thiết bị & cảnh báo.', enabled: true }
-        ];
-        let securityLayers = JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null') || DEFAULT_LAYERS;
-
-        function isLayerOn(id) {
-            const l = securityLayers.find(x => x.id === id);
-            return l ? l.enabled : true;
-        }
-
-        // Trình xem PDF / RAM / Zoom / Spotlight
-        let currentViewingDoc = null;
         let currentManageDocId = null;
+        let currentClientDoc = null;
+        let activeViewerUser = { email: '', sessionId: '', isAdminPreview: false };
+        let currentViewingDoc = null;
         let activeObjectUrl = null;
         let pdfDocInstance = null;
         let activeRenderTask = null;
@@ -763,26 +1003,30 @@
         let forensicTimer = null;
         let devToolsCheckTimer = null;
 
-        // Ghi đè window.print()
+        function isLayerOn(id) {
+            const l = securityLayers.find(x => x.id === id);
+            return l ? l.enabled : true;
+        }
+
         const nativePrint = window.print;
         window.print = function() {
             if (currentViewingDoc && isLayerOn('blockPrint')) {
-                logSecurityEvent(currentViewingDoc.title, 'warning', 'Chặn lệnh in tài liệu (window.print)');
-                showToast('Lệnh in tài liệu đang bị khóa bởi Lớp bảo mật #2!', 'error');
+                logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', 'Chặn lệnh in (window.print)');
+                showToast('Lệnh in tài liệu đang bị khóa!', 'error');
                 return;
             }
             nativePrint.call(window);
         };
 
-        // ==================== 4. KHỞI TẠO DỮ LIỆU MẪU ====================
+        // ==================== 6. KHỞI TẠO & ĐỊNH TUYẾN 3 LUỒNG GIAO DIỆN ====================
         async function initApp() {
             await openVaultDB();
+            initSupabaseFromStorage();
 
             const savedDocs = JSON.parse(localStorage.getItem(META_KEY) || 'null');
             auditLogs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
 
             if (!savedDocs || savedDocs.length === 0) {
-                // Tạo 1 PDF hợp lệ lưu vào IndexedDB + 1 Word mẫu
                 const samplePdfId = 'sample-pdf-2026';
                 const samplePdfBlob = createValidSamplePdfBlob();
                 await saveBinaryToIDB(samplePdfId, samplePdfBlob);
@@ -793,14 +1037,10 @@
                         title: 'Báo cáo Tài chính & Hợp đồng Mật 2026.pdf',
                         type: 'pdf',
                         source: 'idb',
-                        isSample: true,
-                        ownerEmail: 'admin@docshield.vn',
-                        createdAt: new Date(Date.now() - 3600000).toISOString(),
-                        sizeBytes: samplePdfBlob.size,
                         sizeLabel: `${(samplePdfBlob.size / 1024).toFixed(1)} KB (Mẫu chuẩn PDF.js)`,
+                        createdAt: new Date(Date.now() - 3600000).toISOString(),
                         permissions: {
-                            'partner@company.vn': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false },
-                            'client@gmail.com': { maxViews: 1, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false }
+                            'khachhang@gmail.com': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], expiry: '', pin: '', revoked: false }
                         }
                     },
                     {
@@ -808,34 +1048,20 @@
                         title: 'Kế hoạch Chiến lược Mở rộng 2026.docx',
                         type: 'docx',
                         source: 'sample_html',
-                        isSample: true,
-                        ownerEmail: 'admin@docshield.vn',
-                        createdAt: new Date(Date.now() - 7200000).toISOString(),
-                        sizeBytes: 42000,
                         sizeLabel: '42 KB (Mẫu Word)',
+                        createdAt: new Date(Date.now() - 7200000).toISOString(),
                         permissions: {
-                            'partner@company.vn': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false },
-                            'client@gmail.com': { maxViews: 1, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false }
+                            'khachhang@gmail.com': { maxViews: 3, viewsUsed: 0, maxDevices: 1, devices: [], expiry: '', pin: '', revoked: false }
                         },
                         htmlContent: `
                             <h1>KẾ HOẠCH CHIẾN LƯỢC MỞ RỘNG THỊ TRƯỜNG 2026</h1>
-                            <p><strong>Phân loại:</strong> <span style="color:#e11d48;font-weight:800;">TỐI MẬT - CHỈ XEM</span> &nbsp;|&nbsp; <strong>Mã tài liệu:</strong> DS-PRO-2026</p>
-                            <h2>1. Mục tiêu trọng tâm</h2>
-                            <p>Tài liệu này được bảo vệ bởi DocShield Pro với kho lưu trữ nhị phân IndexedDB hỗ trợ tệp trên 50MB và 9 lớp bảo mật doanh nghiệp.</p>
+                            <p><strong>Phân loại:</strong> <span style="color:#e11d48;font-weight:800;">TỐI MẬT - CHỈ XEM</span></p>
+                            <h2>1. Tổng quan bảo mật DocShield Pro Enterprise</h2>
+                            <p>Tài liệu này được bảo vệ bởi 9 lớp bảo mật doanh nghiệp, tách biệt hoàn toàn giao diện Quản trị viên và liên kết chỉ xem 1 tệp gửi qua Gmail.</p>
                             <ul>
-                                <li>Tải lên tệp PDF & Word siêu nặng tới 500MB không bị giới hạn 5MB của localStorage.</li>
-                                <li>Render PDF từng trang theo yêu cầu (On-Demand Single-Page Canvas) giúp tiết kiệm tối đa RAM.</li>
-                                <li>Hỗ trợ phát trực tuyến (Stream) từ Cloudflare R2, Supabase Storage, Firebase Storage.</li>
+                                <li>Lưu trữ tệp nặng >50MB tới 500MB+ trong IndexedDB hoặc phát trực tuyến từ Cloud URL / Supabase.</li>
+                                <li>Chống tải về, chống in ấn, chống sao chép, Watermark động theo Gmail và chống chụp/quay màn hình.</li>
                             </ul>
-                            <h2>2. Phân bổ ngân sách dự kiến</h2>
-                            <table>
-                                <thead><tr><th>Hạng mục</th><th>Ngân sách (USD)</th><th>Tỷ trọng</th></tr></thead>
-                                <tbody>
-                                    <tr><td>Hạ tầng Bảo mật & Cloud</td><td>$350,000</td><td>40%</td></tr>
-                                    <tr><td>Nghiên cứu & Phát triển</td><td>$320,000</td><td>37%</td></tr>
-                                    <tr><td>Mở rộng Đối tác</td><td>$200,000</td><td>23%</td></tr>
-                                </tbody>
-                            </table>
                         `
                     }
                 ];
@@ -844,127 +1070,157 @@
                 documents = savedDocs;
             }
 
-            updateTestBarUI();
-            renderSecurityLayers();
-            renderDocuments();
-            renderLogs();
-            await updateStorageMonitor();
+            routeView();
+            window.addEventListener('hashchange', routeView);
             lucide.createIcons();
         }
 
-        function persistMetadata() {
-            localStorage.setItem(META_KEY, JSON.stringify(documents));
-        }
-
-        function persistLogs() {
-            localStorage.setItem(LOGS_KEY, JSON.stringify(auditLogs.slice(0, 200)));
-        }
-
-        function persistLayers() {
-            localStorage.setItem(LAYERS_KEY, JSON.stringify(securityLayers));
-        }
-
-        function logSecurityEvent(docTitle, severity, detail) {
-            if (!isLayerOn('auditLog')) return;
-            auditLogs.unshift({
-                id: 'log-' + Date.now() + Math.random().toString(16).slice(2, 5),
-                timestamp: new Date().toISOString(),
-                email: currentUser.email,
-                deviceId: currentDevice.id,
-                docTitle: docTitle || 'Hệ thống',
-                severity,
-                detail
+        function hideAllMainViews() {
+            ['view-portal', 'view-admin-login', 'view-admin-dashboard', 'view-client-gate'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('flex');
             });
-            persistLogs();
-            renderLogs();
         }
 
-        // ==================== 5. TOAST, MODAL TỪ CHỐI & DEMO BAR ====================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const styles = {
-                success: 'bg-emerald-600 text-white border-emerald-500',
-                error: 'bg-rose-600 text-white border-rose-500',
-                warning: 'bg-amber-500 text-slate-950 border-amber-400',
-                info: 'bg-slate-800 text-white border-slate-700'
-            };
-            const toast = document.createElement('div');
-            toast.className = `${styles[type]} border px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
+        function routeView() {
+            hideAllMainViews();
+            const params = new URLSearchParams(window.location.search);
+            const hash = window.location.hash || '';
+            let docParam = params.get('doc');
+            let shareParam = params.get('share');
 
-        function showDeniedModal(title, message) {
-            document.getElementById('denied-title').textContent = title;
-            document.getElementById('denied-message').textContent = message;
-            const modal = document.getElementById('access-denied-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            // Hỗ trợ thêm định tuyến qua hash (#doc= / #share=) cho môi trường preview blob:
+            if (!docParam && hash.startsWith('#doc=')) {
+                docParam = decodeURIComponent(hash.slice(5));
+            }
+            if (!shareParam && hash.startsWith('#share=')) {
+                shareParam = decodeURIComponent(hash.slice(7));
+            }
+
+            // Luồng 3: Khách hàng mở link riêng (?doc=... hoặc ?share=... hoặc #doc= / #share=)
+            if (docParam || shareParam) {
+                openClientGate(docParam, shareParam);
+                return;
+            }
+
+            // Luồng 2: Quản trị viên (#admin)
+            if (window.location.hash === '#admin') {
+                const isLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'authenticated';
+                if (isLoggedIn) {
+                    showAdminDashboard();
+                } else {
+                    const loginEl = document.getElementById('view-admin-login');
+                    loginEl.classList.remove('hidden');
+                    loginEl.classList.add('flex');
+                    document.getElementById('admin-login-error').classList.add('hidden');
+                    document.getElementById('admin-login-form').reset();
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            // Luồng 1: Trang cổng mặc định (Root URL)
+            const portalEl = document.getElementById('view-portal');
+            portalEl.classList.remove('hidden');
+            portalEl.classList.add('flex');
             lucide.createIcons();
         }
 
-        function closeDeniedModal() {
-            const modal = document.getElementById('access-denied-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        function navigateToAdmin() {
+            if (window.location.hash === '#admin') {
+                routeView();
+            } else {
+                window.location.hash = '#admin';
+            }
         }
 
-        function switchRole(email) {
-            currentUser = {
-                email: email.trim().toLowerCase(),
-                sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase()
-            };
-            updateTestBarUI();
-            renderDocuments();
-            renderSecurityLayers();
-            showToast(`Đã chuyển phiên sang: ${currentUser.email}`, 'info');
+        function navigateToPortal() {
+            // Tránh lỗi SecurityError khi gọi history.pushState trên tài liệu có giao thức blob:
+            if (window.location.protocol !== 'blob:') {
+                try {
+                    history.pushState('', document.title, window.location.pathname);
+                    routeView();
+                    return;
+                } catch (_) {
+                    // Dự phòng bằng hash nếu trình duyệt hạn chế History API
+                }
+            }
+            if (window.location.hash) {
+                window.location.hash = '';
+            }
+            routeView();
         }
 
-        function handleCustomEmailLogin(e) {
+        // ==================== 7. CỔNG MẶC ĐỊNH & ĐĂNG NHẬP ADMIN (SHA-256) ====================
+        document.getElementById('portal-open-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const val = document.getElementById('custom-login-email').value.trim().toLowerCase();
-            if (!val) return;
-            switchRole(val);
-            document.getElementById('custom-login-email').value = '';
+            const raw = document.getElementById('portal-link-input').value.trim();
+            if (!raw) return;
+
+            let targetType = 'doc';
+            let targetVal = raw;
+
+            try {
+                if (raw.startsWith('http://') || raw.startsWith('https://')) {
+                    const u = new URL(raw);
+                    if (u.searchParams.get('doc')) {
+                        targetType = 'doc';
+                        targetVal = u.searchParams.get('doc');
+                    } else if (u.searchParams.get('share')) {
+                        targetType = 'share';
+                        targetVal = u.searchParams.get('share');
+                    } else if (u.hash.startsWith('#doc=')) {
+                        targetType = 'doc';
+                        targetVal = decodeURIComponent(u.hash.slice(5));
+                    } else if (u.hash.startsWith('#share=')) {
+                        targetType = 'share';
+                        targetVal = decodeURIComponent(u.hash.slice(7));
+                    }
+                } else if (raw.startsWith('#doc=')) {
+                    targetType = 'doc';
+                    targetVal = decodeURIComponent(raw.slice(5));
+                } else if (raw.startsWith('#share=')) {
+                    targetType = 'share';
+                    targetVal = decodeURIComponent(raw.slice(7));
+                }
+            } catch (_) {}
+
+            if (window.location.protocol === 'blob:') {
+                window.location.hash = `#${targetType}=${encodeURIComponent(targetVal)}`;
+                routeView();
+            } else {
+                window.location.href = `${window.location.pathname}?${targetType}=${encodeURIComponent(targetVal)}`;
+            }
+        });
+
+        function logoutAdmin() {
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            showToast('Đã đăng xuất Quản trị viên', 'info');
+            navigateToPortal();
         }
 
-        function switchDevice(id, name) {
-            currentDevice = { id, name };
-            updateTestBarUI();
-            showToast(`Đang mô phỏng thiết bị: ${name} (${id})`, 'info');
+        function showAdminDashboard() {
+            hideAllMainViews();
+            const dash = document.getElementById('view-admin-dashboard');
+            dash.classList.remove('hidden');
+            dash.classList.add('flex');
+
+            const cfg = getAdminConfig();
+            document.getElementById('admin-header-email').textContent = cfg.email;
+            document.getElementById('settings-current-email').textContent = cfg.email;
+            document.getElementById('new-admin-email').value = cfg.email;
+
+            renderDocuments();
+            renderSecurityLayers();
+            renderLogs();
+            updateStorageMonitor();
+            lucide.createIcons();
         }
 
-        function updateTestBarUI() {
-            document.getElementById('header-email').textContent = currentUser.email;
-            document.getElementById('header-device').textContent = `${currentDevice.name} (${currentDevice.id})`;
-            document.getElementById('header-session').textContent = currentUser.sessionId;
-
-            const isOwner = currentUser.email === 'admin@docshield.vn';
-            document.getElementById('btn-upload-header').classList.toggle('hidden', !isOwner);
-            document.getElementById('btn-cleanup-storage').classList.toggle('hidden', !isOwner);
-
-            document.querySelectorAll('.role-btn').forEach(btn => {
-                const active = btn.id === `role-btn-${currentUser.email}`;
-                btn.className = active
-                    ? 'role-btn px-2.5 py-1 rounded-lg font-bold transition bg-indigo-600 text-white border border-indigo-500 shadow-sm'
-                    : 'role-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 text-slate-300 hover:bg-slate-800';
-            });
-
-            document.querySelectorAll('.dev-btn').forEach(btn => {
-                const active = btn.id === `dev-btn-${currentDevice.id}`;
-                btn.className = active
-                    ? 'dev-btn px-2.5 py-1 rounded-lg font-bold transition bg-emerald-600 text-white border border-emerald-500 shadow-sm'
-                    : 'dev-btn px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 text-slate-300 hover:bg-slate-800';
-            });
-        }
-
-        function switchTab(tab) {
-            ['docs', 'security', 'logs'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        function switchAdminTab(tab) {
+            ['docs', 'security', 'logs', 'settings'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-${t}`);
                 btn.className = t === tab
                     ? 'px-4 py-3 text-sm font-bold border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap flex items-center gap-2'
@@ -972,49 +1228,56 @@
             });
         }
 
-        // ==================== 6. BẢNG ĐIỀU KHIỂN 9 LỚP BẢO MẬT ====================
-        function renderSecurityLayers() {
-            const isOwner = currentUser.email === 'admin@docshield.vn';
-            const activeCount = securityLayers.filter(l => l.enabled).length;
-            document.getElementById('layers-active-badge').textContent = `${activeCount}/9 BẬT`;
-            document.getElementById('owner-only-hint').textContent = isOwner
-                ? 'Chế độ quản trị: Bạn có thể bật/tắt từng lớp'
-                : 'Chỉ Chủ sở hữu mới được thay đổi cấu hình bảo mật';
-
-            const grid = document.getElementById('security-layers-grid');
-            grid.innerHTML = securityLayers.map(layer => `
-                <div class="p-4 rounded-xl border ${layer.enabled ? 'border-emerald-500/30 bg-slate-950/70' : 'border-slate-800 bg-slate-950/30 opacity-70'} transition flex flex-col justify-between gap-3">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-8 h-8 rounded-lg ${layer.enabled ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-800 text-slate-500'} flex items-center justify-center">
-                                    <i data-lucide="${layer.icon}" class="w-4 h-4"></i>
-                                </span>
-                                <span class="font-bold text-white text-xs">Lớp ${layer.num}: ${layer.title}</span>
-                            </div>
-                            <button onclick="toggleSecurityLayer('${layer.id}')" ${!isOwner ? 'disabled' : ''} class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${layer.enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'} ${isOwner ? 'cursor-pointer hover:opacity-80' : 'cursor-not-allowed'}">
-                                ${layer.enabled ? 'ĐANG BẬT' : 'ĐÃ TẮT'}
-                            </button>
-                        </div>
-                        <p class="text-xs text-slate-400 leading-relaxed">${layer.desc}</p>
-                    </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
+        // ==================== 8. QUẢN LÝ KHO TÀI LIỆU & LINK CHIA SẺ ====================
+        function persistMetadata() {
+            localStorage.setItem(META_KEY, JSON.stringify(documents));
         }
 
-        function toggleSecurityLayer(id) {
-            if (currentUser.email !== 'admin@docshield.vn') return;
-            const layer = securityLayers.find(l => l.id === id);
-            if (!layer) return;
-            layer.enabled = !layer.enabled;
-            persistLayers();
-            renderSecurityLayers();
-            logSecurityEvent('Hệ thống', 'info', `${layer.enabled ? 'BẬT' : 'TẮT'} Lớp ${layer.num}: ${layer.title}`);
-            showToast(`Đã ${layer.enabled ? 'BẬT' : 'TẮT'} ${layer.title}`, layer.enabled ? 'success' : 'warning');
+        function persistLogs() {
+            localStorage.setItem(LOGS_KEY, JSON.stringify(auditLogs.slice(0, 300)));
         }
 
-        // ==================== 7. RENDER KHO TÀI LIỆU ====================
+        function persistLayers() {
+            localStorage.setItem(LAYERS_KEY, JSON.stringify(securityLayers));
+        }
+
+        function buildClientShareLink(docItem, targetEmail = '') {
+            const base = `${window.location.origin}${window.location.pathname}`;
+            if (docItem.source === 'cloud_url' && docItem.cloudUrl) {
+                const perm = targetEmail ? (docItem.permissions || {})[targetEmail] : null;
+                const payload = {
+                    id: docItem.id,
+                    title: docItem.title,
+                    type: docItem.type,
+                    url: docItem.cloudUrl,
+                    email: targetEmail || '',
+                    maxViews: perm ? perm.maxViews : 0,
+                    maxDevices: perm ? perm.maxDevices : 1,
+                    expiry: perm ? (perm.expiry || '') : '',
+                    pin: perm ? (perm.pin || '') : ''
+                };
+                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+                return `${base}?share=${encodeURIComponent(encoded)}`;
+            }
+            return `${base}?doc=${encodeURIComponent(docItem.id)}`;
+        }
+
+        function copyTextSafe(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Đã sao chép vào bộ nhớ tạm!', 'success');
+            } catch (_) {
+                showToast('Không thể tự động sao chép, vui lòng sao chép thủ công.', 'warning');
+            }
+            document.body.removeChild(ta);
+        }
+
         function renderDocuments() {
             const grid = document.getElementById('docs-grid');
             const empty = document.getElementById('empty-docs');
@@ -1028,35 +1291,11 @@
             empty.classList.add('hidden');
 
             grid.innerHTML = documents.map(docItem => {
-                const isOwner = docItem.ownerEmail === currentUser.email;
-                const perms = docItem.permissions || {};
-                const myPerm = perms[currentUser.email];
                 const isPdf = docItem.type === 'pdf';
-                const sourceTag = docItem.source === 'cloud_url'
-                    ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-mono">Cloud Stream</span>`
-                    : `<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-mono">IndexedDB</span>`;
-
-                let statusBadge = '';
-                let quotaInfo = '';
-
-                if (isOwner) {
-                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Chủ sở hữu</span>`;
-                    quotaInfo = `Đã cấp quyền cho <strong class="text-white">${Object.keys(perms).length}</strong> email`;
-                } else if (!myPerm) {
-                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Chưa cấp quyền</span>`;
-                    quotaInfo = `Không có quyền truy cập`;
-                } else if (myPerm.revoked) {
-                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Đã thu hồi</span>`;
-                    quotaInfo = `Quyền xem đã bị khóa`;
-                } else if (myPerm.maxViews > 0 && myPerm.viewsUsed >= myPerm.maxViews) {
-                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Hết lượt xem</span>`;
-                    quotaInfo = `Đã dùng <strong class="text-rose-300">${myPerm.viewsUsed}/${myPerm.maxViews}</strong> lượt`;
-                } else {
-                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Được phép xem</span>`;
-                    const vTxt = myPerm.maxViews > 0 ? `${myPerm.viewsUsed}/${myPerm.maxViews} lượt` : `${myPerm.viewsUsed} lượt (∞)`;
-                    const dTxt = myPerm.maxDevices > 0 ? `${(myPerm.devices || []).length}/${myPerm.maxDevices} TB` : `∞ TB`;
-                    quotaInfo = `Lượt: <strong class="text-white">${vTxt}</strong> • Thiết bị: <strong class="text-white">${dTxt}</strong>`;
-                }
+                const permCount = Object.keys(docItem.permissions || {}).length;
+                const sourceBadge = docItem.source === 'cloud_url'
+                    ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-mono">Cloud URL (?share)</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-mono">IndexedDB</span>`;
 
                 return `
                     <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 shadow-lg hover:border-indigo-500/40 transition flex flex-col justify-between">
@@ -1065,32 +1304,32 @@
                                 <div class="w-11 h-11 rounded-xl ${isPdf ? 'bg-rose-500/15 text-rose-400' : 'bg-indigo-500/15 text-indigo-400'} flex items-center justify-center shrink-0">
                                     <i data-lucide="${isPdf ? 'file-text' : 'file-type'}" class="w-5 h-5"></i>
                                 </div>
-                                ${statusBadge}
+                                ${sourceBadge}
                             </div>
                             <h3 class="font-bold text-white text-sm line-clamp-2 mb-2" title="${docItem.title}">${docItem.title}</h3>
-                            <div class="text-xs text-slate-400 space-y-1.5">
-                                <div>${quotaInfo}</div>
-                                <div class="flex items-center gap-2 text-[11px] text-slate-500">
-                                    <span>${docItem.type.toUpperCase()} • ${docItem.sizeLabel || ''}</span>
-                                    ${sourceTag}
-                                </div>
+                            <div class="text-xs text-slate-400 space-y-1">
+                                <div>Đã cấp quyền cho <strong class="text-white">${permCount}</strong> Gmail khách hàng</div>
+                                <div class="text-[11px] text-slate-500">${docItem.type.toUpperCase()} • ${docItem.sizeLabel || ''}</div>
                             </div>
                         </div>
 
-                        <div class="mt-5 pt-4 border-t border-slate-800 flex items-center gap-2">
-                            <button onclick="openSecureDocument('${docItem.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">
-                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                <span>Mở Chỉ Xem</span>
+                        <div class="mt-5 pt-4 border-t border-slate-800 grid grid-cols-2 gap-2">
+                            <button onclick="adminPreviewDoc('${docItem.id}')" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-400"></i>
+                                <span>Xem trước</span>
                             </button>
-                            ${isOwner ? `
-                                <button onclick="openAccessModal('${docItem.id}')" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
-                                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                    <span>Quyền</span>
-                                </button>
-                                <button onclick="deleteDocument('${docItem.id}')" title="Xóa tài liệu" class="py-2 px-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs transition">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                            ` : ''}
+                            <button onclick="openAccessModal('${docItem.id}')" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                <span>Quyền & Gmail</span>
+                            </button>
+                            <button onclick="copyClientLink('${docItem.id}')" class="py-2 px-3 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                                <span>Link khách</span>
+                            </button>
+                            <button onclick="deleteDocument('${docItem.id}')" class="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Xóa</span>
+                            </button>
                         </div>
                     </div>
                 `;
@@ -1098,7 +1337,14 @@
             lucide.createIcons();
         }
 
-        // ==================== 8. TẢI LÊN TỆP NẶNG (>50MB - 500MB) & DỌN DẸP ====================
+        function copyClientLink(docId) {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            const link = buildClientShareLink(docItem);
+            copyTextSafe(link, 'Đã sao chép đường dẫn chỉ xem cho khách hàng!');
+        }
+
+        // ==================== 9. TẢI LÊN TỆP NẶNG (>50MB) & DỌN DẸP ====================
         function openUploadModal() {
             const modal = document.getElementById('upload-modal');
             modal.classList.remove('hidden');
@@ -1113,7 +1359,7 @@
             modal.classList.remove('flex');
             document.getElementById('upload-form').reset();
             document.getElementById('file-name-label').textContent = 'Kéo thả hoặc nhấn để chọn tệp (.pdf, .docx)';
-            document.getElementById('file-size-label').textContent = 'Lưu trực tiếp dạng Blob nhị phân vào IndexedDB (không nén Base64)';
+            document.getElementById('file-size-label').textContent = 'Lưu trực tiếp dạng Blob nhị phân vào IndexedDB';
             document.getElementById('upload-progress-wrap').classList.add('hidden');
         }
 
@@ -1139,12 +1385,11 @@
             const file = e.target.files[0];
             if (!file) return;
             document.getElementById('file-name-label').textContent = file.name;
-            document.getElementById('file-size-label').textContent = `Dung lượng thực tế: ${formatBytes(file.size)} • Sẵn sàng lưu vào IndexedDB`;
+            document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng lưu IndexedDB`;
             const titleInput = document.getElementById('doc-title');
             if (!titleInput.value) titleInput.value = file.name;
         }
 
-        // Hỗ trợ kéo thả
         const dropZone = document.getElementById('drop-zone');
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-indigo-500'); });
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-indigo-500'));
@@ -1162,6 +1407,7 @@
             e.preventDefault();
             const title = document.getElementById('doc-title').value.trim();
             const submitBtn = document.getElementById('upload-submit-btn');
+            const adminEmail = getAdminConfig().email;
 
             if (uploadMode === 'cloud') {
                 const url = document.getElementById('doc-cloud-url').value.trim();
@@ -1172,30 +1418,25 @@
                     type: 'pdf',
                     source: 'cloud_url',
                     cloudUrl: url,
-                    ownerEmail: currentUser.email,
-                    createdAt: new Date().toISOString(),
                     sizeLabel: 'Cloud Direct Stream',
+                    createdAt: new Date().toISOString(),
                     permissions: {}
                 };
                 documents.unshift(newDoc);
                 persistMetadata();
                 renderDocuments();
-                logSecurityEvent(title, 'info', 'Thêm tài liệu Cloud PDF Stream');
-                showToast('Đã gắn liên kết Cloud PDF thành công!', 'success');
+                logSecurityEvent(adminEmail, title, 'info', 'Thêm tài liệu Cloud Direct PDF URL');
+                showToast('Đã lưu tài liệu Cloud URL thành công!', 'success');
                 closeUploadModal();
                 return;
             }
 
-            // Chế độ Local -> Lưu trực tiếp Blob vào IndexedDB (hỗ trợ >50MB tới 500MB+)
             const file = document.getElementById('doc-file').files[0];
             if (!file) { showToast('Vui lòng chọn tệp .pdf hoặc .docx', 'error'); return; }
             const ext = file.name.split('.').pop().toLowerCase();
             if (ext !== 'pdf' && ext !== 'docx') {
                 showToast('Chỉ hỗ trợ định dạng .pdf và .docx', 'error');
                 return;
-            }
-            if (file.size > 500 * 1024 * 1024) {
-                showToast('Tệp vượt quá ngưỡng khuyến nghị 500MB của trình duyệt.', 'warning');
             }
 
             submitBtn.disabled = true;
@@ -1204,16 +1445,11 @@
             const progPct = document.getElementById('upload-progress-pct');
             progWrap.classList.remove('hidden');
 
-            // Hiển thị tiến trình bất đồng bộ mượt mà
             let pct = 15;
             progBar.style.width = '15%';
             progPct.textContent = '15%';
             const timer = setInterval(() => {
-                if (pct < 85) {
-                    pct += 10;
-                    progBar.style.width = `${pct}%`;
-                    progPct.textContent = `${pct}%`;
-                }
+                if (pct < 85) { pct += 10; progBar.style.width = `${pct}%`; progPct.textContent = `${pct}%`; }
             }, 120);
 
             try {
@@ -1228,19 +1464,17 @@
                     title,
                     type: ext,
                     source: 'idb',
-                    ownerEmail: currentUser.email,
-                    createdAt: new Date().toISOString(),
-                    sizeBytes: file.size,
                     sizeLabel: formatBytes(file.size),
+                    createdAt: new Date().toISOString(),
                     permissions: {}
                 };
                 documents.unshift(newDoc);
                 persistMetadata();
                 renderDocuments();
                 await updateStorageMonitor();
-                logSecurityEvent(title, 'info', `Lưu tệp nhị phân vào IndexedDB (${formatBytes(file.size)})`);
-                showToast(`Đã lưu tệp ${formatBytes(file.size)} vào IndexedDB!`, 'success');
-                setTimeout(() => { submitBtn.disabled = false; closeUploadModal(); }, 300);
+                logSecurityEvent(adminEmail, title, 'info', `Tải lên tệp nhị phân IndexedDB (${formatBytes(file.size)})`);
+                showToast(`Đã lưu tệp ${formatBytes(file.size)} thành công!`, 'success');
+                setTimeout(() => { submitBtn.disabled = false; closeUploadModal(); }, 250);
             } catch (err) {
                 clearInterval(timer);
                 submitBtn.disabled = false;
@@ -1251,14 +1485,12 @@
         async function deleteDocument(docId) {
             const docItem = documents.find(d => d.id === docId);
             if (!docItem) return;
-            if (docItem.source === 'idb') {
-                await deleteBinaryFromIDB(docId);
-            }
+            if (docItem.source === 'idb') await deleteBinaryFromIDB(docId);
             documents = documents.filter(d => d.id !== docId);
             persistMetadata();
             renderDocuments();
             await updateStorageMonitor();
-            logSecurityEvent(docItem.title, 'info', 'Xóa tài liệu và giải phóng bộ nhớ IndexedDB');
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', 'Xóa tài liệu khỏi kho');
             showToast('Đã xóa tài liệu và giải phóng bộ nhớ', 'info');
         }
 
@@ -1267,16 +1499,13 @@
             const validIds = new Set(documents.map(d => d.id));
             let removed = 0;
             for (const k of keys) {
-                if (!validIds.has(k)) {
-                    await deleteBinaryFromIDB(k);
-                    removed++;
-                }
+                if (!validIds.has(k)) { await deleteBinaryFromIDB(k); removed++; }
             }
             await updateStorageMonitor();
-            showToast(removed > 0 ? `Đã dọn dẹp ${removed} tệp rác trong IndexedDB!` : 'Bộ nhớ IndexedDB đang sạch, không có tệp thừa.', 'success');
+            showToast(removed > 0 ? `Đã dọn ${removed} tệp thừa trong IndexedDB!` : 'Bộ nhớ đang sạch, không có tệp thừa.', 'success');
         }
 
-        // ==================== 9. PHÂN QUYỀN, LƯỢT XEM, THIẾT BỊ & KILL-SWITCH ====================
+        // ==================== 10. PHÂN QUYỀN GMAIL & MỞ TRÌNH SOẠN THƯ GMAIL ====================
         function openAccessModal(docId) {
             currentManageDocId = docId;
             const docItem = documents.find(d => d.id === docId);
@@ -1312,6 +1541,8 @@
                 ? (parseInt(document.getElementById('perm-custom-views').value, 10) || 1)
                 : parseInt(selViews, 10);
             const maxDevices = parseInt(document.getElementById('perm-max-devices').value, 10);
+            const expiry = document.getElementById('perm-expiry').value;
+            const pin = document.getElementById('perm-pin').value.trim();
 
             if (!docItem.permissions) docItem.permissions = {};
             const existing = docItem.permissions[email] || { viewsUsed: 0, devices: [] };
@@ -1320,16 +1551,35 @@
                 viewsUsed: existing.viewsUsed || 0,
                 maxDevices,
                 devices: existing.devices || [],
+                expiry,
+                pin,
                 revoked: false
             };
 
             persistMetadata();
             renderPermList();
             renderDocuments();
-            logSecurityEvent(docItem.title, 'info', `Cấp quyền cho ${email} (${maxViews === 0 ? '∞' : maxViews} lượt, ${maxDevices === 0 ? '∞' : maxDevices} thiết bị)`);
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Cấp quyền Gmail ${email} (${maxViews === 0 ? '∞' : maxViews} lượt)`);
             document.getElementById('perm-email').value = '';
+            document.getElementById('perm-pin').value = '';
             showToast(`Đã cấp quyền cho ${email}`, 'success');
         });
+
+        function sendViaGmail(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const p = (docItem.permissions || {})[email] || {};
+            const link = buildClientShareLink(docItem, email);
+            const viewsTxt = p.maxViews > 0 ? `${p.maxViews} lần` : 'Không giới hạn';
+            const pinTxt = p.pin ? `\n- Mã PIN mở tệp: ${p.pin}` : '';
+            const expTxt = p.expiry ? `\n- Hạn sử dụng đến: ${p.expiry}` : '';
+
+            const subject = `[DocShield Bảo mật] Tài liệu chỉ xem: ${docItem.title}`;
+            const body = `Xin chào,\n\nBạn vừa được cấp quyền xem tài liệu bảo mật: "${docItem.title}".\n\nThông tin truy cập:\n- Đường dẫn chỉ xem: ${link}\n- Gmail xác thực: ${email}\n- Giới hạn số lần xem: ${viewsTxt}${pinTxt}${expTxt}\n\nLưu ý: Tài liệu chỉ cho phép xem trực tuyến, không cho tải về, in ấn hoặc chụp ảnh màn hình.\n\nTrân trọng.`;
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.open(gmailUrl, '_blank', 'noopener');
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Mở trình soạn Gmail gửi link cho ${email}`);
+        }
 
         function renderPermList() {
             const docItem = documents.find(d => d.id === currentManageDocId);
@@ -1338,7 +1588,7 @@
             const entries = Object.entries(docItem.permissions || {});
 
             if (entries.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 bg-slate-950/50 rounded-xl">Chưa có email nào được cấp quyền.</div>`;
+                container.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 bg-slate-950/50 rounded-xl">Chưa có Gmail khách hàng nào được cấp quyền.</div>`;
                 return;
             }
 
@@ -1356,27 +1606,31 @@
                                 ${p.revoked
                                     ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">Đã thu hồi</span>`
                                     : isExhausted
-                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Hết lượt xem</span>`
-                                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Đang hoạt động</span>`
+                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Hết lượt</span>`
+                                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Hoạt động</span>`
                                 }
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="sendViaGmail('${email}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1">
+                                    <i data-lucide="send" class="w-3 h-3"></i><span>Gửi qua Gmail</span>
+                                </button>
                                 <button onclick="addOneView('${email}')" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-[11px] font-bold">+1 lượt</button>
-                                <button onclick="resetViews('${email}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">Reset lượt</button>
-                                <button onclick="toggleRevoke('${email}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${p.revoked ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-rose-600 text-white hover:bg-rose-500'}">
-                                    ${p.revoked ? 'Cấp lại' : 'Thu hồi quyền'}
+                                <button onclick="resetViews('${email}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">Reset</button>
+                                <button onclick="toggleRevoke('${email}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${p.revoked ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                                    ${p.revoked ? 'Cấp lại' : 'Thu hồi'}
                                 </button>
                             </div>
                         </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg">
-                            <span>Lượt xem: <strong class="text-white">${p.viewsUsed} / ${maxVText}</strong></span>
-                            <span>Thiết bị: <strong class="text-white">${devices.length} / ${maxDText}</strong></span>
-                            ${devices.length > 0 ? `<button onclick="resetDevices('${email}')" class="text-[11px] font-bold text-amber-400 hover:underline">Xóa thiết bị đã gắn</button>` : ''}
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg">
+                            <span>Lượt: <strong class="text-white">${p.viewsUsed}/${maxVText}</strong></span>
+                            <span>Thiết bị: <strong class="text-white">${devices.length}/${maxDText}</strong></span>
+                            ${p.pin ? `<span>PIN: <strong class="text-amber-300 font-mono">${p.pin}</strong></span>` : ''}
+                            ${p.expiry ? `<span>Hạn: <strong class="text-sky-300">${p.expiry}</strong></span>` : ''}
                         </div>
-                        ${devices.length > 0 ? `<div class="flex flex-wrap gap-1.5">${devices.map(d => `<span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-mono">${d}</span>`).join('')}</div>` : ''}
                     </div>
                 `;
             }).join('');
+            lucide.createIcons();
         }
 
         function addOneView(email) {
@@ -1384,24 +1638,16 @@
             if (!docItem) return;
             if (docItem.permissions[email].maxViews > 0) docItem.permissions[email].maxViews += 1;
             persistMetadata(); renderPermList(); renderDocuments();
-            showToast(`Đã cộng +1 lượt xem cho ${email}`, 'success');
+            showToast(`Đã cộng +1 lượt cho ${email}`, 'success');
         }
 
         function resetViews(email) {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
             docItem.permissions[email].viewsUsed = 0;
-            persistMetadata(); renderPermList(); renderDocuments();
-            showToast(`Đã đặt lại số lượt xem của ${email} về 0`, 'info');
-        }
-
-        function resetDevices(email) {
-            const docItem = documents.find(d => d.id === currentManageDocId);
-            if (!docItem) return;
             docItem.permissions[email].devices = [];
             persistMetadata(); renderPermList(); renderDocuments();
-            logSecurityEvent(docItem.title, 'info', `Xóa thiết bị đã gắn của ${email}`);
-            showToast(`Đã xóa thiết bị đã gắn của ${email}`, 'info');
+            showToast(`Đã đặt lại lượt xem & thiết bị của ${email}`, 'info');
         }
 
         function toggleRevoke(email) {
@@ -1410,8 +1656,7 @@
             const p = docItem.permissions[email];
             p.revoked = !p.revoked;
             persistMetadata(); renderPermList(); renderDocuments();
-            logSecurityEvent(docItem.title, p.revoked ? 'warning' : 'info', p.revoked ? `Thu hồi quyền xem của ${email}` : `Cấp lại quyền xem cho ${email}`);
-            showToast(p.revoked ? `Đã thu hồi quyền của ${email}` : `Đã cấp lại quyền cho ${email}`, p.revoked ? 'warning' : 'success');
+            logSecurityEvent(getAdminConfig().email, docItem.title, p.revoked ? 'warning' : 'info', p.revoked ? `Thu hồi quyền ${email}` : `Cấp lại quyền ${email}`);
         }
 
         function killSwitchAll() {
@@ -1419,59 +1664,169 @@
             if (!docItem) return;
             Object.keys(docItem.permissions || {}).forEach(em => { docItem.permissions[em].revoked = true; });
             persistMetadata(); renderPermList(); renderDocuments();
-            logSecurityEvent(docItem.title, 'critical', 'Kích hoạt Kill-switch: Thu hồi khẩn cấp TẤT CẢ quyền xem');
-            showToast('Đã kích hoạt Kill-switch thu hồi toàn bộ quyền xem!', 'error');
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'critical', 'Kích hoạt Kill-switch thu hồi toàn bộ quyền xem');
+            showToast('Đã kích hoạt Kill-switch khóa toàn bộ quyền!', 'error');
         }
 
-        // ==================== 10. ĐỘNG CƠ XEM PDF TIẾT KIỆM RAM (ON-DEMAND SINGLE-PAGE CANVAS) ====================
-        async function openSecureDocument(docId) {
-            const docItem = documents.find(d => d.id === docId);
-            if (!docItem) return;
+        // ==================== 11. CỔNG KHÁCH HÀNG (?doc=... / ?share=...) ====================
+        function openClientGate(docId, shareToken) {
+            const gate = document.getElementById('view-client-gate');
+            gate.classList.remove('hidden');
+            gate.classList.add('flex');
+            const errEl = document.getElementById('client-auth-error');
+            errEl.classList.add('hidden');
 
-            const isOwner = docItem.ownerEmail === currentUser.email;
-            let quotaLabel = 'Chủ sở hữu';
-
-            if (!isOwner) {
-                const perm = (docItem.permissions || {})[currentUser.email];
-                if (!perm) {
-                    logSecurityEvent(docItem.title, 'warning', 'Bị từ chối truy cập (Email chưa được cấp quyền)');
-                    showDeniedModal('Chưa được cấp quyền', `Tài khoản ${currentUser.email} không nằm trong danh sách được phép xem tài liệu này.`);
-                    return;
+            if (shareToken) {
+                try {
+                    const decoded = JSON.parse(decodeURIComponent(escape(atob(shareToken))));
+                    currentClientDoc = {
+                        id: decoded.id || ('share-' + Date.now()),
+                        title: decoded.title || 'Tài liệu bảo mật',
+                        type: decoded.type || 'pdf',
+                        source: 'cloud_url',
+                        cloudUrl: decoded.url,
+                        isPortableShare: true,
+                        portableRule: decoded
+                    };
+                    document.getElementById('client-gate-doc-title').textContent = currentClientDoc.title;
+                    document.getElementById('client-gate-doc-meta').textContent = 'Tài liệu Cloud Stream • Yêu cầu xác thực Gmail';
+                    document.getElementById('client-pin-wrap').classList.toggle('hidden', !decoded.pin);
+                    if (decoded.email) document.getElementById('client-auth-email').value = decoded.email;
+                } catch (_) {
+                    document.getElementById('client-gate-doc-title').textContent = 'Liên kết chia sẻ không hợp lệ';
+                    errEl.textContent = 'Liên kết tài liệu bị hỏng hoặc đã thay đổi.';
+                    errEl.classList.remove('hidden');
                 }
-                if (isLayerOn('instantRevoke') && perm.revoked) {
-                    logSecurityEvent(docItem.title, 'critical', 'Cố gắng mở tài liệu đã bị thu hồi quyền');
-                    showDeniedModal('Quyền xem đã bị thu hồi', 'Quyền xem tài liệu này đã bị chủ sở hữu thu hồi.');
-                    return;
-                }
-                if (isLayerOn('deviceLimit')) {
-                    const devices = perm.devices || [];
-                    if (!devices.includes(currentDevice.id)) {
-                        if (perm.maxDevices > 0 && devices.length >= perm.maxDevices) {
-                            logSecurityEvent(docItem.title, 'critical', `Chặn thiết bị lạ ${currentDevice.id} (Vượt giới hạn ${perm.maxDevices} thiết bị)`);
-                            showDeniedModal('Vượt quá giới hạn thiết bị', `Tài khoản chỉ được xem trên tối đa ${perm.maxDevices} thiết bị (${devices.join(', ')}). Thiết bị hiện tại (${currentDevice.name}) bị chặn.`);
-                            return;
-                        }
-                        devices.push(currentDevice.id);
-                        perm.devices = devices;
-                    }
-                }
-                if (perm.maxViews > 0 && perm.viewsUsed >= perm.maxViews) {
-                    logSecurityEvent(docItem.title, 'warning', `Hết lượt xem (${perm.viewsUsed}/${perm.maxViews})`);
-                    showDeniedModal('Đã hết số lượt xem cho phép', `Bạn đã dùng hết ${perm.viewsUsed}/${perm.maxViews} lượt xem được cấp.`);
-                    return;
-                }
-
-                perm.viewsUsed = (perm.viewsUsed || 0) + 1;
-                persistMetadata();
-                renderDocuments();
-                quotaLabel = `Lượt ${perm.viewsUsed}/${perm.maxViews > 0 ? perm.maxViews : '∞'}`;
-                logSecurityEvent(docItem.title, 'info', `Mở xem tài liệu (${quotaLabel} • ${currentDevice.id})`);
-            } else {
-                logSecurityEvent(docItem.title, 'info', 'Chủ sở hữu mở kiểm tra tài liệu');
+                lucide.createIcons();
+                return;
             }
 
-            // Mở giao diện trình xem
+            const found = documents.find(d => d.id === docId);
+            if (!found) {
+                currentClientDoc = null;
+                document.getElementById('client-gate-doc-title').textContent = 'Không tìm thấy tài liệu';
+                document.getElementById('client-gate-doc-meta').textContent = 'Tài liệu chưa được đồng bộ lên đám mây hoặc đã bị xóa.';
+                errEl.textContent = 'Không tìm thấy mã tài liệu này trên hệ thống.';
+                errEl.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            currentClientDoc = found;
+            document.getElementById('client-gate-doc-title').textContent = found.title;
+            document.getElementById('client-gate-doc-meta').textContent = `${found.type.toUpperCase()} • ${found.sizeLabel || ''}`;
+            const hasAnyPin = Object.values(found.permissions || {}).some(p => p.pin);
+            document.getElementById('client-pin-wrap').classList.toggle('hidden', !hasAnyPin);
+            lucide.createIcons();
+        }
+
+        document.getElementById('client-auth-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('client-auth-error');
+            errEl.classList.add('hidden');
+            if (!currentClientDoc) return;
+
+            const email = document.getElementById('client-auth-email').value.trim().toLowerCase();
+            const pinInput = document.getElementById('client-auth-pin').value.trim();
+
+            // Xử lý link di động ?share=...
+            if (currentClientDoc.isPortableShare) {
+                const rule = currentClientDoc.portableRule;
+                if (rule.email && rule.email.toLowerCase() !== email) {
+                    errEl.textContent = 'Địa chỉ Gmail này không khớp với người được cấp quyền.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (rule.pin && rule.pin !== pinInput) {
+                    errEl.textContent = 'Mã PIN bảo mật không chính xác.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (rule.expiry && new Date() > new Date(rule.expiry + 'T23:59:59')) {
+                    errEl.textContent = `Tài liệu đã hết hạn truy cập (${rule.expiry}).`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                const localKey = `docshield_share_views_${currentClientDoc.id}_${email}`;
+                const used = parseInt(localStorage.getItem(localKey) || '0', 10);
+                if (isLayerOn('viewLimit') && rule.maxViews > 0 && used >= rule.maxViews) {
+                    errEl.textContent = `Bạn đã dùng hết ${used}/${rule.maxViews} lượt xem cho phép.`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                localStorage.setItem(localKey, String(used + 1));
+                const quotaLabel = rule.maxViews > 0 ? `Lượt ${used + 1}/${rule.maxViews}` : 'Không giới hạn';
+                launchSecureViewer(currentClientDoc, email, quotaLabel, false);
+                return;
+            }
+
+            // Xử lý tài liệu trong kho (?doc=...)
+            const perm = (currentClientDoc.permissions || {})[email];
+            if (!perm) {
+                logSecurityEvent(email, currentClientDoc.title, 'warning', 'Từ chối truy cập: Gmail chưa được cấp quyền');
+                errEl.textContent = `Gmail ${email} không nằm trong danh sách được phép xem tài liệu này.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (isLayerOn('instantRevoke') && perm.revoked) {
+                logSecurityEvent(email, currentClientDoc.title, 'critical', 'Cố mở tài liệu đã bị thu hồi quyền');
+                errEl.textContent = 'Quyền xem tài liệu này đã bị Quản trị viên thu hồi.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (perm.expiry && new Date() > new Date(perm.expiry + 'T23:59:59')) {
+                errEl.textContent = `Liên kết đã hết hạn vào ngày ${perm.expiry}.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (perm.pin && perm.pin !== pinInput) {
+                errEl.textContent = 'Mã PIN mở tài liệu không chính xác.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (isLayerOn('deviceLimit')) {
+                const devices = perm.devices || [];
+                if (!devices.includes(CLIENT_DEVICE_ID)) {
+                    if (perm.maxDevices > 0 && devices.length >= perm.maxDevices) {
+                        logSecurityEvent(email, currentClientDoc.title, 'critical', `Chặn thiết bị lạ ${CLIENT_DEVICE_ID} (vượt giới hạn ${perm.maxDevices} thiết bị)`);
+                        errEl.textContent = `Tài khoản đã đạt giới hạn tối đa ${perm.maxDevices} thiết bị cho phép.`;
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    devices.push(CLIENT_DEVICE_ID);
+                    perm.devices = devices;
+                }
+            }
+            if (isLayerOn('viewLimit') && perm.maxViews > 0 && perm.viewsUsed >= perm.maxViews) {
+                logSecurityEvent(email, currentClientDoc.title, 'warning', `Hết lượt xem (${perm.viewsUsed}/${perm.maxViews})`);
+                errEl.textContent = `Bạn đã sử dụng hết ${perm.viewsUsed}/${perm.maxViews} lượt xem được cấp.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            perm.viewsUsed = (perm.viewsUsed || 0) + 1;
+            persistMetadata();
+            const quotaLabel = perm.maxViews > 0 ? `Lượt ${perm.viewsUsed}/${perm.maxViews}` : `Lượt ${perm.viewsUsed} (∞)`;
+            logSecurityEvent(email, currentClientDoc.title, 'info', `Khách hàng mở xem tài liệu (${quotaLabel})`);
+            launchSecureViewer(currentClientDoc, email, quotaLabel, false);
+        });
+
+        function adminPreviewDoc(docId) {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            const adminEmail = getAdminConfig().email;
+            logSecurityEvent(adminEmail, docItem.title, 'info', 'Quản trị viên mở xem trước tài liệu');
+            launchSecureViewer(docItem, adminEmail, 'Xem trước (Admin)', true);
+        }
+
+        // ==================== 12. ĐỘNG CƠ XEM PDF/WORD TIẾT KIỆM RAM ====================
+        async function launchSecureViewer(docItem, viewerEmail, quotaLabel, isAdminPreview) {
             currentViewingDoc = docItem;
+            activeViewerUser = {
+                email: viewerEmail,
+                sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+                isAdminPreview
+            };
             currentZoom = 1.0;
             spotlightActive = false;
             strictFocusActive = isLayerOn('antiRecording');
@@ -1482,7 +1837,7 @@
             document.getElementById('zoom-level').textContent = '100%';
             document.getElementById('viewer-title').textContent = docItem.title;
             document.getElementById('viewer-quota-badge').textContent = quotaLabel;
-            document.getElementById('viewer-device-info').textContent = `${currentUser.email} • ${currentDevice.id}`;
+            document.getElementById('viewer-device-info').textContent = `${viewerEmail} • ${CLIENT_DEVICE_ID}`;
 
             const viewer = document.getElementById('secure-viewer');
             viewer.classList.remove('hidden');
@@ -1524,12 +1879,11 @@
                     } else {
                         loadingText.textContent = 'Đang nạp tệp nhị phân từ IndexedDB...';
                         const blob = await getBinaryFromIDB(docItem.id);
-                        if (!blob) throw new Error('Không tìm thấy dữ liệu nhị phân trong IndexedDB.');
+                        if (!blob) throw new Error('Không tìm thấy tệp nhị phân trong IndexedDB.');
                         activeObjectUrl = URL.createObjectURL(blob);
                         pdfSourceUrl = activeObjectUrl;
                     }
 
-                    // Khởi tạo PDF.js với cấu hình tiết kiệm RAM cho tệp >50MB
                     const loadingTask = pdfjsLib.getDocument({
                         url: pdfSourceUrl,
                         disableAutoFetch: true,
@@ -1540,7 +1894,6 @@
                     currentPdfPage = 1;
                     document.getElementById('pdf-total-pages').textContent = totalPdfPages;
                     document.getElementById('pdf-page-input').max = totalPdfPages;
-
                     await renderSinglePdfPage(1);
                 } else {
                     pdfContainer.classList.add('hidden');
@@ -1551,7 +1904,7 @@
                     if (docItem.source === 'sample_html') {
                         docxContainer.innerHTML = docItem.htmlContent;
                     } else {
-                        loadingText.textContent = 'Đang chuyển đổi tài liệu Word (.docx) bất đồng bộ...';
+                        loadingText.textContent = 'Đang chuyển đổi tài liệu Word (.docx)...';
                         const blob = await getBinaryFromIDB(docItem.id);
                         if (!blob) throw new Error('Không tìm thấy tệp Word trong IndexedDB.');
                         const arrayBuffer = await blob.arrayBuffer();
@@ -1568,7 +1921,6 @@
             }
         }
 
-        // Chỉ render đúng 1 trang đang xem lên Canvas, hủy renderTask cũ trước khi vẽ
         async function renderSinglePdfPage(pageNum) {
             if (!pdfDocInstance) return;
             if (activeRenderTask) {
@@ -1581,15 +1933,9 @@
             const ctx = canvas.getContext('2d');
             canvas.height = viewport.height;
             canvas.width = viewport.width;
-
             activeRenderTask = page.render({ canvasContext: ctx, viewport });
-            try {
-                await activeRenderTask.promise;
-            } catch (err) {
-                if (err.name !== 'RenderingCancelledException') console.error(err);
-            } finally {
-                activeRenderTask = null;
-            }
+            try { await activeRenderTask.promise; } catch (err) { if (err.name !== 'RenderingCancelledException') console.error(err); }
+            finally { activeRenderTask = null; }
             document.getElementById('pdf-page-input').value = pageNum;
         }
 
@@ -1603,8 +1949,7 @@
         function jumpToPdfPage(val) {
             let num = parseInt(val, 10);
             if (isNaN(num)) num = currentPdfPage;
-            num = Math.max(1, Math.min(totalPdfPages, num));
-            currentPdfPage = num;
+            currentPdfPage = Math.max(1, Math.min(totalPdfPages, num));
             renderSinglePdfPage(currentPdfPage);
         }
 
@@ -1620,7 +1965,6 @@
             document.getElementById('zoom-level').textContent = '100%';
         }
 
-        // Đóng trình xem & Xả RAM tức thì (pdfDoc.destroy() + URL.revokeObjectURL())
         async function closeViewer() {
             currentViewingDoc = null;
             spotlightActive = false;
@@ -1628,18 +1972,9 @@
             clearInterval(forensicTimer);
             clearInterval(devToolsCheckTimer);
 
-            if (activeRenderTask) {
-                try { activeRenderTask.cancel(); } catch (_) {}
-                activeRenderTask = null;
-            }
-            if (pdfDocInstance) {
-                try { await pdfDocInstance.destroy(); } catch (_) {}
-                pdfDocInstance = null;
-            }
-            if (activeObjectUrl) {
-                URL.revokeObjectURL(activeObjectUrl);
-                activeObjectUrl = null;
-            }
+            if (activeRenderTask) { try { activeRenderTask.cancel(); } catch (_) {} activeRenderTask = null; }
+            if (pdfDocInstance) { try { await pdfDocInstance.destroy(); } catch (_) {} pdfDocInstance = null; }
+            if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
 
             const canvas = document.getElementById('pdf-canvas');
             canvas.width = 0; canvas.height = 0;
@@ -1650,14 +1985,44 @@
             document.getElementById('spotlight-overlay').classList.add('hidden');
         }
 
-        // ==================== 11. WATERMARK, SPOTLIGHT & CHỐNG CHỤP/QUAY ====================
+        // ==================== 13. BẢO MẬT 9 LỚP, WATERMARK, CHỐNG CHỤP/QUAY ====================
+        function renderSecurityLayers() {
+            const activeCount = securityLayers.filter(l => l.enabled).length;
+            document.getElementById('layers-active-badge').textContent = `${activeCount}/9 BẬT`;
+            const grid = document.getElementById('security-layers-grid');
+            grid.innerHTML = securityLayers.map(layer => `
+                <div class="p-4 rounded-xl border ${layer.enabled ? 'border-emerald-500/30 bg-slate-950/70' : 'border-slate-800 bg-slate-950/30 opacity-70'} transition flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg ${layer.enabled ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-800 text-slate-500'} flex items-center justify-center">
+                                    <i data-lucide="${layer.icon}" class="w-4 h-4"></i>
+                                </span>
+                                <span class="font-bold text-white text-xs">Lớp ${layer.num}: ${layer.title}</span>
+                            </div>
+                            <button onclick="toggleSecurityLayer('${layer.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${layer.enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                                ${layer.enabled ? 'ĐANG BẬT' : 'ĐÃ TẮT'}
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">${layer.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleSecurityLayer(id) {
+            const layer = securityLayers.find(l => l.id === id);
+            if (!layer) return;
+            layer.enabled = !layer.enabled;
+            persistLayers();
+            renderSecurityLayers();
+            showToast(`Đã ${layer.enabled ? 'BẬT' : 'TẮT'} ${layer.title}`, layer.enabled ? 'success' : 'warning');
+        }
+
         function toggleSpotlight() {
             spotlightActive = !spotlightActive;
             document.getElementById('spotlight-overlay').classList.toggle('hidden', !spotlightActive);
-            const btn = document.getElementById('spotlight-btn');
-            btn.className = spotlightActive
-                ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition'
-                : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition';
         }
 
         function toggleStrictFocus() {
@@ -1689,8 +2054,8 @@
                 for (let i = 0; i < 18; i++) {
                     html += `
                         <div class="watermark-item">
-                            <span>${currentUser.email} • ${currentDevice.id}</span>
-                            <span style="font-size:10px;opacity:0.85;">${quotaLabel} • ${now} • ${currentUser.sessionId}</span>
+                            <span>${activeViewerUser.email} • ${CLIENT_DEVICE_ID}</span>
+                            <span style="font-size:10px;opacity:0.85;">${quotaLabel} • ${now} • ${activeViewerUser.sessionId}</span>
                         </div>
                     `;
                 }
@@ -1706,7 +2071,7 @@
             const move = () => {
                 el.style.top = `${10 + Math.floor(Math.random() * 75)}%`;
                 el.style.left = `${8 + Math.floor(Math.random() * 52)}%`;
-                el.textContent = `FORENSIC: ${currentUser.email} | ${currentDevice.id} | ${quotaLabel} | ${new Date().toLocaleTimeString('vi-VN')}`;
+                el.textContent = `FORENSIC: ${activeViewerUser.email} | ${CLIENT_DEVICE_ID} | ${quotaLabel} | ${new Date().toLocaleTimeString('vi-VN')}`;
             };
             move();
             clearInterval(forensicTimer);
@@ -1717,9 +2082,7 @@
             clearInterval(devToolsCheckTimer);
             devToolsCheckTimer = setInterval(() => {
                 if (!currentViewingDoc || !isLayerOn('antiRecording')) return;
-                const widthDiff = window.outerWidth - window.innerWidth > 180;
-                const heightDiff = window.outerHeight - window.innerHeight > 180;
-                if (widthDiff || heightDiff) {
+                if (window.outerWidth - window.innerWidth > 180 || window.outerHeight - window.innerHeight > 180) {
                     triggerBlackout('Phát hiện dấu hiệu mở DevTools / Công cụ kiểm tra trình duyệt.', 'critical');
                 }
             }, 1500);
@@ -1732,7 +2095,7 @@
             document.getElementById('blackout-reason').textContent = reason;
             shield.classList.remove('hidden');
             shield.classList.add('flex');
-            logSecurityEvent(currentViewingDoc.title, severity, reason);
+            logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, severity, reason);
         }
 
         function dismissBlackout() {
@@ -1758,8 +2121,8 @@
                 if (currentViewingDoc && isLayerOn('blockCopy')) {
                     e.preventDefault();
                     if (evt !== 'selectstart') {
-                        logSecurityEvent(currentViewingDoc.title, 'warning', `Chặn thao tác ${evt.toUpperCase()}`);
-                        showToast('Không được phép sao chép nội dung tài liệu!', 'warning');
+                        logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', `Chặn thao tác ${evt.toUpperCase()}`);
+                        showToast('Không được phép sao chép nội dung!', 'warning');
                     }
                 }
             });
@@ -1768,32 +2131,23 @@
         document.addEventListener('keydown', (e) => {
             if (!currentViewingDoc) return;
             const key = e.key.toLowerCase();
-
-            // Điều hướng trang PDF bằng phím mũi tên
             if (currentViewingDoc.type === 'pdf' && document.activeElement.id !== 'pdf-page-input') {
                 if (e.key === 'ArrowRight') { e.preventDefault(); changePdfPage(1); return; }
                 if (e.key === 'ArrowLeft') { e.preventDefault(); changePdfPage(-1); return; }
             }
-
             if (e.key === 'PrintScreen' && isLayerOn('antiScreenshot')) {
                 e.preventDefault();
                 triggerBlackout('Phát hiện nhấn phím PrintScreen (Chụp ảnh màn hình).');
                 return;
             }
-            if (e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(key) && isLayerOn('antiScreenshot')) {
-                e.preventDefault();
-                triggerBlackout('Phát hiện tổ hợp phím chụp ảnh màn hình hệ thống.');
-                return;
-            }
             if ((e.ctrlKey || e.metaKey) && key === 'p' && isLayerOn('blockPrint')) {
                 e.preventDefault();
-                logSecurityEvent(currentViewingDoc.title, 'warning', 'Chặn phím tắt In (Ctrl+P)');
+                logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', 'Chặn phím tắt In (Ctrl+P)');
                 showToast('Chức năng in bị khóa!', 'warning');
                 return;
             }
             if ((e.ctrlKey || e.metaKey) && ['s', 'c', 'x', 'a', 'u'].includes(key) && isLayerOn('blockCopy')) {
                 e.preventDefault();
-                logSecurityEvent(currentViewingDoc.title, 'warning', `Chặn phím tắt Ctrl+${key.toUpperCase()}`);
                 showToast(`Thao tác Ctrl+${key.toUpperCase()} bị chặn!`, 'warning');
                 return;
             }
@@ -1803,7 +2157,21 @@
             }
         });
 
-        // ==================== 12. NHẬT KÝ BẢO MẬT ====================
+        // ==================== 14. NHẬT KÝ BẢO MẬT & XUẤT CSV/JSON ====================
+        function logSecurityEvent(email, docTitle, severity, detail) {
+            auditLogs.unshift({
+                id: 'log-' + Date.now() + Math.random().toString(16).slice(2, 5),
+                timestamp: new Date().toISOString(),
+                email: email || 'system',
+                deviceId: CLIENT_DEVICE_ID,
+                docTitle: docTitle || 'Hệ thống',
+                severity,
+                detail
+            });
+            persistLogs();
+            if (!document.getElementById('view-admin-dashboard').classList.contains('hidden')) renderLogs();
+        }
+
         function setLogFilter(filter) {
             logFilter = filter;
             ['all', 'info', 'warning', 'critical'].forEach(f => {
@@ -1817,6 +2185,7 @@
 
         function renderLogs() {
             const tbody = document.getElementById('logs-table-body');
+            if (!tbody) return;
             const alertCount = auditLogs.filter(l => l.severity === 'critical' || l.severity === 'warning').length;
             const badge = document.getElementById('alert-count-badge');
             badge.textContent = alertCount;
@@ -1824,14 +2193,14 @@
 
             const filtered = logFilter === 'all' ? auditLogs : auditLogs.filter(l => l.severity === logFilter);
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Chưa có sự kiện nào trong mục này.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Chưa có sự kiện nào.</td></tr>`;
                 return;
             }
 
             const sevBadges = {
                 info: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Thông tin</span>`,
                 warning: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Cảnh báo</span>`,
-                critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Nghiêm trọng</span>`
+                critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Vi phạm</span>`
             };
 
             tbody.innerHTML = filtered.map(log => `
@@ -1846,6 +2215,129 @@
                     <td class="py-3 px-4 text-slate-200 font-medium">${log.detail}</td>
                 </tr>
             `).join('');
+        }
+
+        function exportLogsCSV() {
+            const headers = ['Thoi_gian', 'Email', 'Thiet_bi', 'Tai_lieu', 'Muc_do', 'Chi_tiet'];
+            const rows = auditLogs.map(l => [
+                new Date(l.timestamp).toLocaleString('vi-VN'), l.email, l.deviceId, l.docTitle, l.severity, l.detail
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            triggerDownload(blob, `docshield_audit_${Date.now()}.csv`);
+        }
+
+        function exportLogsJSON() {
+            const blob = new Blob([JSON.stringify(auditLogs, null, 2)], { type: 'application/json' });
+            triggerDownload(blob, `docshield_audit_${Date.now()}.json`);
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== 15. SUPABASE & CÀI ĐẶT TÀI KHOẢN ADMIN ====================
+        function initSupabaseFromStorage() {
+            const cfg = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || 'null');
+            if (!cfg) return;
+            document.getElementById('sb-url').value = cfg.url || '';
+            document.getElementById('sb-anon-key').value = cfg.anonKey || '';
+            document.getElementById('sb-bucket').value = cfg.bucket || 'docshield-files';
+            if (cfg.url && cfg.anonKey && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+                    document.getElementById('sb-conn-badge').textContent = 'Đã cấu hình';
+                    document.getElementById('sb-conn-badge').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+                    document.getElementById('cloud-status-pill').textContent = 'Supabase Ready';
+                    document.getElementById('cloud-status-pill').className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30 rounded-full';
+                } catch (_) {}
+            }
+        }
+
+        document.getElementById('supabase-config-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cfg = {
+                url: document.getElementById('sb-url').value.trim(),
+                anonKey: document.getElementById('sb-anon-key').value.trim(),
+                bucket: document.getElementById('sb-bucket').value.trim() || 'docshield-files'
+            };
+            localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
+            initSupabaseFromStorage();
+            showToast('Đã lưu cấu hình Supabase!', 'success');
+        });
+
+        async function testSupabaseConnection() {
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-anon-key').value.trim();
+            if (!url || !key) { showToast('Vui lòng nhập đầy đủ Project URL và Anon Key.', 'warning'); return; }
+            try {
+                const client = window.supabase.createClient(url, key);
+                const { error } = await client.from('docshield_docs').select('id').limit(1);
+                if (error) {
+                    showToast('Kết nối được tới Supabase nhưng chưa chạy mã SQL tạo bảng: ' + error.message, 'warning');
+                } else {
+                    showToast('Kết nối Supabase & bảng docshield_docs thành công 100%!', 'success');
+                }
+            } catch (err) {
+                showToast('Lỗi kết nối Supabase: ' + err.message, 'error');
+            }
+        }
+
+        function copySupabaseSQL() {
+            const sql = document.getElementById('supabase-sql-code').textContent;
+            copyTextSafe(sql, 'Đã sao chép mã SQL khởi tạo Supabase!');
+        }
+
+        document.getElementById('admin-account-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cfg = getAdminConfig();
+            const newEmail = document.getElementById('new-admin-email').value.trim().toLowerCase();
+            const curPass = document.getElementById('current-admin-pass').value;
+            const newPass = document.getElementById('new-admin-pass').value;
+
+            if (sha256(curPass) !== cfg.passwordHash) {
+                showToast('Mật khẩu hiện tại không chính xác!', 'error');
+                return;
+            }
+            if (newPass && newPass.length < 8) {
+                showToast('Mật khẩu mới cần tối thiểu 8 ký tự.', 'warning');
+                return;
+            }
+
+            const updated = {
+                email: newEmail || cfg.email,
+                passwordHash: newPass ? sha256(newPass) : cfg.passwordHash
+            };
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(updated));
+            document.getElementById('admin-header-email').textContent = updated.email;
+            document.getElementById('settings-current-email').textContent = updated.email;
+            document.getElementById('current-admin-pass').value = '';
+            document.getElementById('new-admin-pass').value = '';
+            logSecurityEvent(updated.email, 'Hệ thống', 'info', 'Cập nhật thông tin tài khoản Quản trị viên (SHA-256)');
+            showToast('Đã cập nhật tài khoản Quản trị viên thành công!', 'success');
+        });
+
+        // ==================== 16. TOAST NOTIFICATION ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${styles[type]} border px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
         }
 
         // Khởi chạy ứng dụng
