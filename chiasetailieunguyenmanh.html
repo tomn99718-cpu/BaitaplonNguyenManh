@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocShield Pro - Chia sẻ Tài liệu Word & PDF Bảo mật 9 Lớp</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- PDF.js (Render PDF lên Canvas - không lộ link tải, không có nút tải/in) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Mammoth.js (Chuyển đổi .docx sang HTML chỉ xem) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Chống bôi đen, sao chép, kéo thả trong vùng bảo mật */
+        .protected-zone {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Lớp 2: Chặn tuyệt đối lệnh In (Ctrl+P / Print to PDF) */
+        @media print {
+            html, body {
+                display: none !important;
+                visibility: hidden !important;
+                opacity: 0 !important;
+            }
+        }
+
+        /* Lớp 4: Watermark động phủ chéo toàn trang */
+        .watermark-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-auto-rows: 170px;
+            gap: 16px;
+            padding: 16px;
+        }
+
+        .watermark-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(-28deg);
+            color: rgba(15, 23, 42, 0.12);
+            font-weight: 700;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.35;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        /* Watermark truy vết di chuyển ngẫu nhiên (Chống quay màn hình) */
+        #forensic-floater {
+            position: absolute;
+            z-index: 35;
+            pointer-events: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(220, 38, 38, 0.12);
+            border: 1px dashed rgba(220, 38, 38, 0.35);
+            color: rgba(185, 28, 28, 0.72);
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 700;
+            transition: top 1.2s ease, left 1.2s ease, opacity 0.4s ease;
+            user-select: none;
+        }
+
+        /* Lớp 7: Rèm bảo mật (Spotlight View - Dải sáng ngang theo con trỏ chuột) */
+        #spotlight-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+            background: linear-gradient(
+                to bottom,
+                rgba(2, 6, 23, 0.96) 0%,
+                rgba(2, 6, 23, 0.96) calc(var(--mouse-y, 50%) - 75px),
+                transparent calc(var(--mouse-y, 50%) - 55px),
+                transparent calc(var(--mouse-y, 50%) + 55px),
+                rgba(2, 6, 23, 0.96) calc(var(--mouse-y, 50%) + 75px),
+                rgba(2, 6, 23, 0.96) 100%
+            );
+        }
+
+        /* Định dạng nội dung Word (.docx) */
+        .docx-content {
+            color: #1e293b;
+            line-height: 1.75;
+            font-size: 15px;
+        }
+        .docx-content h1 { font-size: 1.65rem; font-weight: 800; margin-bottom: 0.75rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .docx-content h2 { font-size: 1.25rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem; color: #1e3a8a; }
+        .docx-content p { margin-bottom: 0.85rem; }
+        .docx-content ul { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
+        .docx-content table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 14px; }
+        .docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.6rem 0.8rem; text-align: left; }
+        .docx-content th { background-color: #f8fafc; font-weight: 700; color: #0f172a; }
+
+        /* Thanh cuộn tùy chỉnh */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== THANH TEST NHANH VAI TRÒ & THIẾT BỊ (DEMO BAR) ==================== -->
+    <div class="bg-slate-950 text-slate-200 border-b border-slate-800 px-4 py-2 text-xs sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+            <!-- Chuyển vai trò nhanh -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mr-1">
+                    <i class="fa-solid fa-flask mr-1"></i>Vai trò kiểm thử:
+                </span>
+                <button onclick="switchRole('admin@docshield.vn')" id="role-btn-admin" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-crown text-amber-400 mr-1"></i>Chủ sở hữu
+                </button>
+                <button onclick="switchRole('partner@company.vn')" id="role-btn-partner" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-handshake text-emerald-400 mr-1"></i>Đối tác (2 lượt / 1 thiết bị)
+                </button>
+                <button onclick="switchRole('client@domain.vn')" id="role-btn-client" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-user-clock text-sky-400 mr-1"></i>Khách hàng (1 lượt)
+                </button>
+                <button onclick="switchRole('stranger@gmail.com')" id="role-btn-stranger" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-user-lock text-rose-400 mr-1"></i>Người lạ
+                </button>
+            </div>
+
+            <!-- Chuyển thiết bị mô phỏng -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 mr-1">
+                    <i class="fa-solid fa-laptop-mobile mr-1"></i>Thiết bị:
+                </span>
+                <button onclick="switchDevice('DEV-LPT-01', 'Laptop Chrome')" id="dev-btn-DEV-LPT-01" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-laptop mr-1"></i>Laptop Chrome
+                </button>
+                <button onclick="switchDevice('DEV-IPH-02', 'iPhone Safari')" id="dev-btn-DEV-IPH-02" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-mobile-screen mr-1"></i>iPhone Safari
+                </button>
+                <button onclick="switchDevice('DEV-PCE-03', 'PC Edge')" id="dev-btn-DEV-PCE-03" class="px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 hover:bg-slate-800">
+                    <i class="fa-solid fa-desktop mr-1"></i>PC Edge
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER CHÍNH ==================== -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
+                    <i class="fa-solid fa-shield-halved text-xl text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-lg tracking-tight">DocShield Pro</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">
+                            9 Lớp Bảo Mật
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Chia sẻ Word & PDF Chỉ Xem • Giới hạn lượt xem & thiết bị</p>
+                </div>
+            </div>
+
+            <!-- Thông tin phiên người dùng hiện tại -->
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <div id="header-email" class="text-xs font-bold text-white">admin@docshield.vn</div>
+                    <div class="text-[11px] text-slate-400 flex items-center justify-end gap-2">
+                        <span id="header-device" class="text-cyan-400 font-mono">DEV-LPT-01</span>
+                        <span>•</span>
+                        <span id="header-session" class="font-mono">SES-0000</span>
+                    </div>
+                </div>
+                <button onclick="openUploadModal()" id="btn-upload-header" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl shadow-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span class="hidden sm:inline">Tải lên tài liệu</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== NỘI DUNG CHÍNH (DASHBOARD) ==================== -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+        <!-- Tabs điều hướng -->
+        <div class="flex items-center gap-2 border-b border-slate-200 mb-6 overflow-x-auto">
+            <button onclick="switchTab('docs')" id="tab-docs" class="px-4 py-3 text-sm font-bold border-b-2 border-blue-600 text-blue-700 whitespace-nowrap flex items-center gap-2">
+                <i class="fa-solid fa-folder-closed"></i>
+                <span>Kho tài liệu bảo mật</span>
+                <span id="doc-count-badge" class="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-2">
+                <i class="fa-solid fa-shield-virus"></i>
+                <span>Bảng 9 Lớp Bảo Mật</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">9/9 BẬT</span>
+            </button>
+            <button onclick="switchTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Nhật ký bảo mật (Audit Log)</span>
+                <span id="alert-count-badge" class="px-2 py-0.5 text-xs bg-rose-100 text-rose-700 rounded-full hidden">0</span>
+            </button>
+        </div>
+
+        <!-- ==================== TAB 1: KHO TÀI LIỆU ==================== -->
+        <div id="view-docs">
+            <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            <div id="empty-docs" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
+                <i class="fa-regular fa-folder-open text-4xl text-slate-300 mb-3"></i>
+                <p class="text-slate-600 font-semibold">Chưa có tài liệu nào</p>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: BẢNG KIỂM SOÁT 9 LỚP BẢO MẬT ==================== -->
+        <div id="view-security" class="hidden">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                            <span>Bảng kiểm soát 9 lớp bảo mật DocShield Pro</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Tất cả 9 cơ chế bảo vệ đều đang hoạt động thực tế trên trình xem tài liệu.</p>
+                    </div>
+                    <span class="px-3 py-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold self-start sm:self-auto">
+                        <i class="fa-solid fa-circle-check mr-1"></i>Mức bảo vệ: Doanh nghiệp Tối đa
+                    </span>
+                </div>
+                <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-4" id="security-layers-grid">
+                    <!-- Render 9 lớp bảo mật bằng JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: NHẬT KÝ BẢO MẬT ==================== -->
+        <div id="view-logs" class="hidden">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">Nhật ký giám sát bảo mật thời gian thực</h3>
+                        <p class="text-xs text-slate-500">Ghi nhận mọi lượt mở tài liệu, chặn tải/in/copy, vượt thiết bị, hết lượt xem và cảnh báo chụp/quay màn hình.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="setLogFilter('all')" id="log-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Tất cả</button>
+                        <button onclick="setLogFilter('info')" id="log-filter-info" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">Thông tin</button>
+                        <button onclick="setLogFilter('warning')" id="log-filter-warning" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-amber-700 hover:bg-amber-50">Cảnh báo</button>
+                        <button onclick="setLogFilter('critical')" id="log-filter-critical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-rose-700 hover:bg-rose-50">Nghiêm trọng</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold">Thời gian</th>
+                                <th class="py-3 px-4 font-semibold">Email & Thiết bị</th>
+                                <th class="py-3 px-4 font-semibold">Tài liệu</th>
+                                <th class="py-3 px-4 font-semibold">Mức độ</th>
+                                <th class="py-3 px-4 font-semibold">Chi tiết sự kiện</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL TẢI LÊN TÀI LIỆU ==================== -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-file-shield text-blue-400"></i>
+                    <span>Tải lên tài liệu Word / PDF bảo mật</span>
+                </h3>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="upload-form" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên hiển thị tài liệu</label>
+                    <input type="text" id="doc-title" required placeholder="VD: Hợp đồng đầu tư chiến lược 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Chọn tệp (.pdf hoặc .docx)</label>
+                    <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-blue-500 transition bg-slate-50">
+                        <input type="file" id="doc-file" accept=".pdf,.docx" required class="hidden" onchange="handleFileSelect(event)">
+                        <label for="doc-file" class="cursor-pointer flex flex-col items-center">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-600 mb-2"></i>
+                            <span id="file-name-label" class="text-sm font-semibold text-slate-700">Nhấn để chọn tệp (.pdf, .docx)</span>
+                            <span class="text-xs text-slate-400 mt-1">Tối đa 700KB để đồng bộ đám mây tức thì</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Hủy</button>
+                    <button type="submit" id="upload-submit-btn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md flex items-center gap-2">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Mã hóa & Lưu lên kho</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL QUẢN LÝ PHÂN QUYỀN, LƯỢT XEM & THIẾT BỊ ==================== -->
+    <div id="access-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield text-emerald-400"></i>
+                        <span>Phân quyền Email, Giới hạn Lượt xem & Thiết bị</span>
+                    </h3>
+                    <div id="access-doc-name" class="text-xs text-slate-400 mt-0.5 truncate max-w-md"></div>
+                </div>
+                <button onclick="closeAccessModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                <!-- Form cấp quyền mới -->
+                <form id="add-perm-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">Cấp quyền truy cập mới</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-3">
+                            <input type="email" id="perm-email" required placeholder="Nhập địa chỉ Email (VD: doitac@congty.vn)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn số lần xem</label>
+                            <select id="perm-max-views" onchange="toggleCustomViewsInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none">
+                                <option value="1">1 lần</option>
+                                <option value="2" selected>2 lần</option>
+                                <option value="3">3 lần</option>
+                                <option value="5">5 lần</option>
+                                <option value="0">Không giới hạn</option>
+                                <option value="custom">Nhập số tùy chỉnh...</option>
+                            </select>
+                            <input type="number" id="perm-custom-views" min="1" max="999" placeholder="Nhập số lượt..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-lg border border-blue-400 text-xs outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn thiết bị</label>
+                            <select id="perm-max-devices" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none">
+                                <option value="1" selected>1 thiết bị</option>
+                                <option value="2">2 thiết bị</option>
+                                <option value="0">Không giới hạn</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition h-[34px]">
+                                <i class="fa-solid fa-plus mr-1"></i>Cấp quyền
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Nút Thu hồi khẩn cấp tất cả (Kill-switch) -->
+                <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Danh sách Email đã cấp quyền</span>
+                    <button onclick="killSwitchAll()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-skull-crossbones"></i>
+                        <span>Thu hồi khẩn cấp tất cả</span>
+                    </button>
+                </div>
+
+                <!-- Danh sách người dùng được cấp quyền -->
+                <div id="perm-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TRÌNH XEM TÀI LIỆU BẢO MẬT (FULLSCREEN) ==================== -->
+    <div id="secure-viewer" class="fixed inset-0 z-50 hidden flex-col bg-slate-900 protected-zone" oncontextmenu="return false;" ondragstart="return false;">
+        <!-- Thanh công cụ trình xem (KHÔNG CÓ TẢI VỀ / IN) -->
+        <div class="h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between text-white shrink-0 z-50 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 bg-rose-600/20 text-rose-400 border border-rose-500/30 rounded text-[10px] font-bold uppercase tracking-wider shrink-0">
+                    <i class="fa-solid fa-shield-halved mr-1"></i>Chỉ xem
+                </span>
+                <h3 id="viewer-title" class="font-semibold text-xs sm:text-sm truncate">Tên tài liệu</h3>
+                <span id="viewer-quota-badge" class="hidden md:inline-block px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded text-[11px] font-mono shrink-0"></span>
+            </div>
+
+            <!-- Điều khiển trung tâm -->
+            <div class="flex items-center gap-1.5">
+                <!-- Phân trang PDF -->
+                <div id="pdf-controls" class="hidden items-center gap-1 bg-slate-800 rounded-lg p-1">
+                    <button onclick="changePdfPage(-1)" class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-left"></i></button>
+                    <span id="pdf-page-info" class="text-xs font-mono px-1.5">1/1</span>
+                    <button onclick="changePdfPage(1)" class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+
+                <!-- Phóng to / Thu nhỏ -->
+                <div class="hidden sm:flex items-center gap-1 bg-slate-800 rounded-lg p-1">
+                    <button onclick="changeZoom(-0.15)" title="Thu nhỏ" class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                    <span id="zoom-level" class="text-xs font-mono px-1">100%</span>
+                    <button onclick="changeZoom(0.15)" title="Phóng to" class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                </div>
+
+                <!-- Công tắc Rèm bảo mật (Spotlight View) -->
+                <button onclick="toggleSpotlight()" id="spotlight-btn" title="Rèm bảo mật chống chụp toàn trang" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition">
+                    <i class="fa-solid fa-eye-slash text-amber-400"></i>
+                    <span class="hidden lg:inline">Rèm bảo mật</span>
+                </button>
+
+                <!-- Công tắc Khóa tiêu điểm nghiêm ngặt (Chống quay màn hình) -->
+                <button onclick="toggleStrictFocus()" id="strict-focus-btn" title="Khóa tiêu điểm: Rời chuột khỏi vùng xem sẽ che đen ngay" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-video-slash"></i>
+                    <span class="hidden lg:inline">Chống quay: BẬT</span>
+                </button>
+            </div>
+
+            <!-- Nút Đóng -->
+            <button onclick="closeViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+                <span class="hidden sm:inline">Đóng</span>
+            </button>
+        </div>
+
+        <!-- Thanh cảnh báo chống ghi hình -->
+        <div class="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-[11px] text-amber-300 flex items-center justify-between shrink-0">
+            <span><i class="fa-solid fa-circle-dot text-rose-500 animate-pulse mr-1.5"></i>Đang kích hoạt Lớp phủ chống quay động (Forensic Shield) & Chống chụp màn hình.</span>
+            <span id="viewer-device-info" class="font-mono hidden sm:inline"></span>
+        </div>
+
+        <!-- Vùng hiển thị nội dung tài liệu -->
+        <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start relative bg-slate-800">
+            <!-- Khung giấy tài liệu -->
+            <div id="document-stage" class="relative bg-white shadow-2xl rounded-lg overflow-hidden transition-transform origin-top" style="min-width: 300px; max-width: 880px; width: 100%;">
+                <!-- Lớp 4: Watermark động phủ chéo toàn trang -->
+                <div id="watermark-container" class="watermark-layer"></div>
+
+                <!-- Lớp 8: Watermark truy vết di chuyển ngẫu nhiên (Chống quay màn hình) -->
+                <div id="forensic-floater"></div>
+
+                <!-- Container cho PDF Canvas -->
+                <div id="pdf-viewer-container" class="hidden flex justify-center bg-white p-2">
+                    <canvas id="pdf-canvas" class="max-w-full h-auto block"></canvas>
+                </div>
+
+                <!-- Container cho Word (.docx) -->
+                <div id="docx-viewer-container" class="hidden p-8 sm:p-12 docx-content bg-white min-h-[700px]"></div>
+            </div>
+        </div>
+
+        <!-- Lớp 7: Rèm bảo mật Spotlight Overlay -->
+        <div id="spotlight-overlay" class="hidden"></div>
+    </div>
+
+    <!-- ==================== MODAL TỪ CHỐI TRUY CẬP (HẾT LƯỢT / VƯỢT THIẾT BỊ / THU HỒI) ==================== -->
+    <div id="access-denied-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-8 text-center shadow-2xl border border-rose-200">
+            <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i id="denied-icon" class="fa-solid fa-lock text-3xl"></i>
+            </div>
+            <h3 id="denied-title" class="text-xl font-extrabold text-slate-900 mb-2">Từ chối truy cập</h3>
+            <p id="denied-message" class="text-sm text-slate-600 mb-6"></p>
+            <button onclick="closeDeniedModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition">
+                Quay lại kho tài liệu
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== BLACKOUT SHIELD (CHỐNG CHỤP & QUAY MÀN HÌNH) ==================== -->
+    <div id="blackout-shield" class="fixed inset-0 z-[100] hidden bg-black flex-col items-center justify-center p-6 text-center select-none">
+        <div class="max-w-md w-full bg-slate-900 border border-rose-500/60 rounded-2xl p-8 shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-rose-600/20 text-rose-500 flex items-center justify-center mx-auto mb-4 animate-pulse">
+                <i class="fa-solid fa-shield-exclamation text-3xl"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-white mb-2">MÀN CHẮN BẢO MẬT KÍCH HOẠT!</h2>
+            <p id="blackout-reason" class="text-sm text-slate-300 mb-4"></p>
+            <div class="bg-slate-950 rounded-xl p-3 text-xs text-rose-400 font-mono mb-6 border border-slate-800">
+                Hành vi đã được ghi nhận vào Nhật ký bảo mật kèm Email, Mã thiết bị và Thời gian thực.
+            </div>
+            <button onclick="dismissBlackout()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-sm transition">
+                Tôi hiểu, quay lại xem tài liệu
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIC ỨNG DỤNG & FIREBASE ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Cấu hình PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Ghi đè window.print() để chặn tuyệt đối lệnh in từ JS
+        window.print = function() {
+            if (currentViewingDoc) {
+                logSecurityEvent(currentViewingDoc.title, 'warning', 'Chặn lệnh in tài liệu (window.print)');
+                showToast('Lệnh in tài liệu bị cấm tuyệt đối!', 'error');
+            }
+        };
+
+        // ==================== TRẠNG THÁI TOÀN CỤC ====================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'docshield-pro';
+        let db = null, auth = null, firebaseUser = null, useCloud = false;
+
+        let currentUser = {
+            email: 'admin@docshield.vn',
+            name: 'Chủ sở hữu',
+            sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase()
+        };
+        let currentDevice = { id: 'DEV-LPT-01', name: 'Laptop Chrome' };
+
+        let documents = [];
+        let auditLogs = [];
+        let logFilter = 'all';
+
+        let currentViewingDoc = null;
+        let currentManageDocId = null;
+
+        // Trình xem PDF / Zoom / Spotlight / Strict Focus
+        let pdfDocInstance = null;
+        let currentPdfPage = 1;
+        let totalPdfPages = 1;
+        let currentZoom = 1.0;
+        let spotlightActive = false;
+        let strictFocusActive = true;
+        let watermarkTimer = null;
+        let forensicTimer = null;
+
+        // 9 Lớp bảo mật hiển thị trên bảng quản trị
+        const SECURITY_LAYERS = [
+            { num: 1, icon: 'fa-file-pdf', title: 'Chặn tải PDF', desc: 'Render trực tiếp bằng Canvas, ẩn thanh công cụ gốc, không lộ URL tải, chặn Ctrl+S và kéo thả.' },
+            { num: 2, icon: 'fa-print', title: 'Chặn in ấn', desc: 'Chặn phím Ctrl+P/Cmd+P, ghi đè window.print() và áp dụng CSS @media print ẩn toàn trang.' },
+            { num: 3, icon: 'fa-copy', title: 'Chặn sao chép', desc: 'Vô hiệu hóa bôi đen, chuột phải, copy/cut, Ctrl+C/A/U và phím mở DevTools (F12).' },
+            { num: 4, icon: 'fa-stamp', title: 'Watermark riêng từng người', desc: 'Phủ chéo toàn trang gồm Email, Mã thiết bị, Lượt xem hiện tại, Thời gian thực và Mã phiên.' },
+            { num: 5, icon: 'fa-eye', title: 'Giới hạn số lần xem', desc: 'Cấp quyền chính xác 1, 2, 3, 5 lần hoặc tùy chỉnh. Tự động khóa ngay khi dùng hết lượt.' },
+            { num: 6, icon: 'fa-laptop-mobile', title: 'Giới hạn thiết bị', desc: 'Gán Device ID khi mở lần đầu. Tự động chặn nếu mở trên thiết bị lạ vượt giới hạn cho phép.' },
+            { num: 7, icon: 'fa-ban', title: 'Thu hồi quyền thời gian thực', desc: 'Thu hồi từng Email hoặc Kill-switch toàn bộ tài liệu, khóa ngay cả khi người dùng đang mở.' },
+            { num: 8, icon: 'fa-camera-retro', title: 'Chống chụp màn hình', desc: 'Phát hiện PrintScreen, Cmd+Shift+3/4/5, mất tiêu điểm -> phủ màn đen (Blackout) + Rèm bảo mật.' },
+            { num: 9, icon: 'fa-video-slash', title: 'Chống quay màn hình', desc: 'Khóa tiêu điểm nghiêm ngặt (rời chuột che đen ngay) + Lớp phủ truy vết động (Forensic Shield).' }
+        ];
+
+        // 2 Tài liệu mẫu sẵn có
+        function getInitialSampleDocs() {
+            return [
+                {
+                    id: 'sample-pdf-contract',
+                    title: 'Báo cáo Hợp đồng & Tài chính Mật 2026.pdf',
+                    type: 'pdf',
+                    isSample: true,
+                    ownerEmail: 'admin@docshield.vn',
+                    createdAt: new Date(Date.now() - 3600000).toISOString(),
+                    sizeLabel: '240 KB',
+                    samplePages: 3,
+                    permissions: {
+                        'partner@company.vn': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false },
+                        'client@domain.vn': { maxViews: 1, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false }
+                    }
+                },
+                {
+                    id: 'sample-word-strategy',
+                    title: 'Kế hoạch Chiến lược Mở rộng Thị trường 2026.docx',
+                    type: 'docx',
+                    isSample: true,
+                    ownerEmail: 'admin@docshield.vn',
+                    createdAt: new Date(Date.now() - 7200000).toISOString(),
+                    sizeLabel: '58 KB',
+                    permissions: {
+                        'partner@company.vn': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false },
+                        'client@domain.vn': { maxViews: 1, viewsUsed: 0, maxDevices: 1, devices: [], revoked: false }
+                    },
+                    htmlContent: `
+                        <h1>KẾ HOẠCH CHIẾN LƯỢC MỞ RỘNG THỊ TRƯỜNG 2026</h1>
+                        <p><strong>Phân loại bảo mật:</strong> <span style="color:#dc2626;font-weight:800;">TỐI MẬT - CHỈ XEM</span> &nbsp;|&nbsp; <strong>Mã tài liệu:</strong> DS-STR-2026</p>
+                        <h2>1. Mục tiêu trọng tâm năm 2026</h2>
+                        <p>Tài liệu này trình bày lộ trình phát triển sản phẩm, cơ cấu giá bán sỉ và danh sách đối tác chiến lược tại khu vực Đông Nam Á. Mọi hành vi sao chép, in ấn hoặc chia sẻ trái phép đều vi phạm thỏa thuận bảo mật.</p>
+                        <ul>
+                            <li>Mở rộng mạng lưới phân phối lên 150 doanh nghiệp lớn trong Quý II & Quý III.</li>
+                            <li>Triển khai hệ thống bảo vệ tài liệu DocShield Pro cho 100% hợp đồng M&A.</li>
+                            <li>Tối ưu hóa biên lợi nhuận ròng đạt mức 28.5% vào cuối năm tài chính.</li>
+                        </ul>
+                        <h2>2. Bảng phân bổ ngân sách dự kiến</h2>
+                        <table>
+                            <thead>
+                                <tr><th>Hạng mục đầu tư</th><th>Ngân sách (USD)</th><th>Tỷ trọng</th><th>Phụ trách</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Nghiên cứu & Phát triển (R&D)</td><td>$450,000</td><td>45%</td><td>Khối Công nghệ</td></tr>
+                                <tr><td>Phát triển Đối tác Chiến lược</td><td>$300,000</td><td>30%</td><td>Khối Kinh doanh</td></tr>
+                                <tr><td>Hạ tầng Bảo mật & Cloud</td><td>$250,000</td><td>25%</td><td>Khối Vận hành</td></tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size:13px;color:#64748b;font-style:italic;">* Lưu ý: Hệ thống tự động đếm số lượt mở xem và khóa thiết bị ngay từ lần truy cập đầu tiên.</p>
+                    `
+                }
+            ];
+        }
+
+        // ==================== KHỞI TẠO FIREBASE ====================
+        async function initFirebase() {
+            renderSecurityLayers();
+            updateTestBarUI();
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    firebaseUser = auth.currentUser;
+                    if (firebaseUser) {
+                        useCloud = true;
+                        subscribeFirestore();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Chạy ở chế độ cục bộ:', err.message);
+            }
+
+            documents = getInitialSampleDocs();
+            renderDocuments();
+            renderLogs();
+        }
+
+        function subscribeFirestore() {
+            if (!firebaseUser || !db) return;
+
+            const docsRef = collection(db, 'artifacts', appId, 'public', 'data', 'documents_pro');
+            onSnapshot(docsRef, async (snapshot) => {
+                if (snapshot.empty) {
+                    // Khởi tạo 2 tài liệu mẫu lên Firestore lần đầu
+                    const samples = getInitialSampleDocs();
+                    for (const s of samples) {
+                        const { id, ...data } = s;
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'documents_pro', id), data);
+                    }
+                    return;
+                }
+                documents = snapshot.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+                renderDocuments();
+                if (currentManageDocId) renderPermList();
+
+                // Kiểm tra thu hồi quyền thời gian thực nếu người dùng đang mở tài liệu
+                if (currentViewingDoc) {
+                    const updatedDoc = documents.find(d => d.id === currentViewingDoc.id);
+                    if (!updatedDoc) {
+                        closeViewer();
+                        showDeniedModal('Tài liệu đã bị xóa', 'Tài liệu này không còn tồn tại trên hệ thống.');
+                    } else if (currentUser.email !== updatedDoc.ownerEmail) {
+                        const perm = (updatedDoc.permissions || {})[currentUser.email];
+                        if (!perm || perm.revoked) {
+                            closeViewer();
+                            showDeniedModal('Quyền xem đã bị thu hồi', 'Quyền xem tài liệu của bạn vừa bị chủ sở hữu thu hồi tức thì.');
+                            logSecurityEvent(updatedDoc.title, 'critical', 'Bị ngắt kết nối ngay lập tức do chủ sở hữu thu hồi quyền');
+                        }
+                    }
+                }
+            }, (err) => console.error('Lỗi đọc documents:', err));
+
+            const logsRef = collection(db, 'artifacts', appId, 'public', 'data', 'audit_logs_pro');
+            onSnapshot(logsRef, (snapshot) => {
+                auditLogs = snapshot.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                renderLogs();
+            }, (err) => console.error('Lỗi đọc logs:', err));
+        }
+
+        // ==================== LƯU DỮ LIỆU TÀI LIỆU ====================
+        async function saveDocToStore(docItem) {
+            if (useCloud && firebaseUser && db) {
+                const { id, ...data } = docItem;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'documents_pro', id), data);
+            } else {
+                const idx = documents.findIndex(d => d.id === docItem.id);
+                if (idx >= 0) documents[idx] = docItem;
+                else documents.unshift(docItem);
+                renderDocuments();
+                if (currentManageDocId === docItem.id) renderPermList();
+            }
+        }
+
+        async function logSecurityEvent(docTitle, severity, detail) {
+            const entry = {
+                timestamp: new Date().toISOString(),
+                email: currentUser.email,
+                deviceId: currentDevice.id,
+                deviceName: currentDevice.name,
+                docTitle: docTitle || 'Hệ thống',
+                severity, // 'info' | 'warning' | 'critical'
+                detail
+            };
+
+            if (useCloud && firebaseUser && db) {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'audit_logs_pro'), entry);
+                } catch (e) { console.error(e); }
+            } else {
+                auditLogs.unshift({ id: 'log-' + Date.now(), ...entry });
+                renderLogs();
+            }
+        }
+
+        // ==================== TOAST & MODAL TỪ CHỐI ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-slate-950',
+                info: 'bg-slate-900 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${styles[type]} px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function showDeniedModal(title, message, icon = 'fa-lock') {
+            document.getElementById('denied-title').textContent = title;
+            document.getElementById('denied-message').textContent = message;
+            document.getElementById('denied-icon').className = `fa-solid ${icon} text-3xl`;
+            const modal = document.getElementById('access-denied-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeDeniedModal = () => {
+            const modal = document.getElementById('access-denied-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // ==================== THANH CHUYỂN VAI TRÒ & THIẾT BỊ ====================
+        window.switchRole = (email) => {
+            currentUser = {
+                email,
+                name: email.split('@')[0],
+                sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase()
+            };
+            updateTestBarUI();
+            renderDocuments();
+            showToast(`Đã chuyển vai trò sang: ${email}`, 'info');
+        };
+
+        window.switchDevice = (id, name) => {
+            currentDevice = { id, name };
+            updateTestBarUI();
+            showToast(`Đang mô phỏng thiết bị: ${name} (${id})`, 'info');
+        };
+
+        function updateTestBarUI() {
+            document.getElementById('header-email').textContent = currentUser.email;
+            document.getElementById('header-device').textContent = `${currentDevice.name} (${currentDevice.id})`;
+            document.getElementById('header-session').textContent = currentUser.sessionId;
+
+            const isOwner = currentUser.email === 'admin@docshield.vn';
+            document.getElementById('btn-upload-header').classList.toggle('hidden', !isOwner);
+
+            const roleMap = {
+                'admin@docshield.vn': 'role-btn-admin',
+                'partner@company.vn': 'role-btn-partner',
+                'client@domain.vn': 'role-btn-client',
+                'stranger@gmail.com': 'role-btn-stranger'
+            };
+            Object.entries(roleMap).forEach(([em, btnId]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                btn.className = em === currentUser.email
+                    ? 'px-2.5 py-1 rounded-lg font-bold transition bg-blue-600 text-white border border-blue-500 shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 text-slate-300 hover:bg-slate-800';
+            });
+
+            ['DEV-LPT-01', 'DEV-IPH-02', 'DEV-PCE-03'].forEach(devId => {
+                const btn = document.getElementById(`dev-btn-${devId}`);
+                if (!btn) return;
+                btn.className = devId === currentDevice.id
+                    ? 'px-2.5 py-1 rounded-lg font-bold transition bg-cyan-600 text-white border border-cyan-500 shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg font-medium transition border border-slate-700 text-slate-300 hover:bg-slate-800';
+            });
+        }
+
+        // ==================== CHUYỂN TAB ====================
+        window.switchTab = (tab) => {
+            ['docs', 'security', 'logs'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-4 py-3 text-sm font-bold border-b-2 border-blue-600 text-blue-700 whitespace-nowrap flex items-center gap-2'
+                    : 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-2';
+            });
+        };
+
+        function renderSecurityLayers() {
+            const grid = document.getElementById('security-layers-grid');
+            grid.innerHTML = SECURITY_LAYERS.map(layer => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:shadow-sm transition">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">
+                                <i class="fa-solid ${layer.icon}"></i>
+                            </span>
+                            <span class="font-bold text-slate-900 text-xs">Lớp ${layer.num}: ${layer.title}</span>
+                        </div>
+                        <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">BẬT</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">${layer.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // ==================== RENDER KHO TÀI LIỆU ====================
+        function renderDocuments() {
+            const grid = document.getElementById('docs-grid');
+            const empty = document.getElementById('empty-docs');
+            document.getElementById('doc-count-badge').textContent = documents.length;
+
+            if (documents.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = documents.map(docItem => {
+                const isOwner = docItem.ownerEmail === currentUser.email;
+                const perms = docItem.permissions || {};
+                const myPerm = perms[currentUser.email];
+                const isPdf = docItem.type === 'pdf';
+                const iconClass = isPdf ? 'fa-file-pdf text-rose-600 bg-rose-50' : 'fa-file-word text-blue-600 bg-blue-50';
+
+                let statusBadge = '';
+                let quotaInfo = '';
+
+                if (isOwner) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"><i class="fa-solid fa-crown mr-1"></i>Chủ sở hữu</span>`;
+                    quotaInfo = `Đã cấp quyền cho <strong>${Object.keys(perms).length}</strong> email`;
+                } else if (!myPerm) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"><i class="fa-solid fa-lock mr-1"></i>Chưa cấp quyền</span>`;
+                    quotaInfo = `Không có quyền truy cập`;
+                } else if (myPerm.revoked) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-ban mr-1"></i>Đã thu hồi</span>`;
+                    quotaInfo = `Quyền xem đã bị chủ sở hữu khóa`;
+                } else if (myPerm.maxViews > 0 && myPerm.viewsUsed >= myPerm.maxViews) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-hourglass-end mr-1"></i>Hết lượt xem</span>`;
+                    quotaInfo = `Đã xem <strong>${myPerm.viewsUsed}/${myPerm.maxViews}</strong> lượt`;
+                } else {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check mr-1"></i>Được phép xem</span>`;
+                    const viewTxt = myPerm.maxViews > 0 ? `${myPerm.viewsUsed}/${myPerm.maxViews} lượt` : `${myPerm.viewsUsed} lượt (Không giới hạn)`;
+                    const devTxt = myPerm.maxDevices > 0 ? `${(myPerm.devices || []).length}/${myPerm.maxDevices} thiết bị` : `Không giới hạn thiết bị`;
+                    quotaInfo = `Lượt xem: <strong>${viewTxt}</strong> • Thiết bị: <strong>${devTxt}</strong>`;
+                }
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div class="w-11 h-11 rounded-xl ${iconClass} flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-file-word'} text-xl"></i>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm line-clamp-2 mb-2" title="${docItem.title}">${docItem.title}</h3>
+                            <div class="text-xs text-slate-500 space-y-1">
+                                <div><i class="fa-solid fa-shield-halved text-blue-500 mr-1.5"></i>${quotaInfo}</div>
+                                <div class="text-[11px] text-slate-400">Định dạng: ${docItem.type.toUpperCase()} • ${docItem.sizeLabel || 'Tài liệu mật'}</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
+                            <button onclick="openSecureDocument('${docItem.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+                                <i class="fa-solid fa-eye"></i>
+                                <span>Mở Chỉ Xem</span>
+                            </button>
+                            ${isOwner ? `
+                                <button onclick="openAccessModal('${docItem.id}')" title="Phân quyền Email, Lượt xem & Thiết bị" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-user-gear"></i>
+                                    <span>Quyền</span>
+                                </button>
+                                ${!docItem.isSample ? `
+                                    <button onclick="deleteDocument('${docItem.id}')" title="Xóa tài liệu" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs transition">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                ` : ''}
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== QUẢN LÝ PHÂN QUYỀN, LƯỢT XEM & THIẾT BỊ ====================
+        window.openAccessModal = (docId) => {
+            currentManageDocId = docId;
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            document.getElementById('access-doc-name').textContent = docItem.title;
+            const modal = document.getElementById('access-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderPermList();
+        };
+
+        window.closeAccessModal = () => {
+            currentManageDocId = null;
+            const modal = document.getElementById('access-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.toggleCustomViewsInput = () => {
+            const sel = document.getElementById('perm-max-views').value;
+            document.getElementById('perm-custom-views').classList.toggle('hidden', sel !== 'custom');
+        };
+
+        document.getElementById('add-perm-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+
+            const email = document.getElementById('perm-email').value.trim().toLowerCase();
+            const selViews = document.getElementById('perm-max-views').value;
+            let maxViews = selViews === 'custom'
+                ? parseInt(document.getElementById('perm-custom-views').value, 10) || 1
+                : parseInt(selViews, 10);
+            const maxDevices = parseInt(document.getElementById('perm-max-devices').value, 10);
+
+            const perms = { ...(docItem.permissions || {}) };
+            const existing = perms[email] || { viewsUsed: 0, devices: [] };
+            perms[email] = {
+                maxViews,
+                viewsUsed: existing.viewsUsed || 0,
+                maxDevices,
+                devices: existing.devices || [],
+                revoked: false
+            };
+
+            await saveDocToStore({ ...docItem, permissions: perms });
+            await logSecurityEvent(docItem.title, 'info', `Cấp quyền cho ${email} (${maxViews === 0 ? 'Không giới hạn' : maxViews + ' lượt'}, ${maxDevices === 0 ? 'Không giới hạn thiết bị' : maxDevices + ' thiết bị'})`);
+            document.getElementById('perm-email').value = '';
+            showToast(`Đã cấp quyền cho ${email}`, 'success');
+        });
+
+        function renderPermList() {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const container = document.getElementById('perm-list');
+            const entries = Object.entries(docItem.permissions || {});
+
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl">Chưa có email nào được cấp quyền xem.</div>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(([email, p]) => {
+                const maxVText = p.maxViews === 0 ? '∞' : p.maxViews;
+                const maxDText = p.maxDevices === 0 ? '∞' : p.maxDevices;
+                const devices = p.devices || [];
+                const isExhausted = p.maxViews > 0 && p.viewsUsed >= p.maxViews;
+
+                return `
+                    <div class="p-4 rounded-xl border ${p.revoked ? 'bg-rose-50/50 border-rose-200' : 'bg-white border-slate-200'} space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900 text-xs">${email}</span>
+                                ${p.revoked
+                                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Đã thu hồi</span>`
+                                    : isExhausted
+                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Hết lượt xem</span>`
+                                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Đang hoạt động</span>`
+                                }
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="addOneView('${email}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition">+1 lượt</button>
+                                <button onclick="resetViews('${email}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">Reset lượt</button>
+                                <button onclick="toggleRevoke('${email}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${p.revoked ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-600 text-white hover:bg-rose-700'}">
+                                    ${p.revoked ? 'Cấp lại' : 'Thu hồi quyền'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg">
+                            <span>Lượt xem: <strong class="text-slate-900">${p.viewsUsed} / ${maxVText}</strong></span>
+                            <span>Thiết bị đã gắn: <strong class="text-slate-900">${devices.length} / ${maxDText}</strong></span>
+                            ${devices.length > 0 ? `
+                                <button onclick="resetDevices('${email}')" class="text-[11px] font-bold text-amber-700 hover:underline">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i>Xóa/Reset thiết bị
+                                </button>
+                            ` : ''}
+                        </div>
+
+                        ${devices.length > 0 ? `
+                            <div class="flex flex-wrap gap-1.5">
+                                ${devices.map(d => `<span class="px-2 py-0.5 bg-cyan-50 text-cyan-800 border border-cyan-200 rounded text-[10px] font-mono"><i class="fa-solid fa-laptop mr-1"></i>${d}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.addOneView = async (email) => {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const perms = { ...docItem.permissions };
+            if (perms[email].maxViews > 0) perms[email].maxViews += 1;
+            await saveDocToStore({ ...docItem, permissions: perms });
+            showToast(`Đã cộng +1 lượt xem cho ${email}`, 'success');
+        };
+
+        window.resetViews = async (email) => {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const perms = { ...docItem.permissions };
+            perms[email].viewsUsed = 0;
+            await saveDocToStore({ ...docItem, permissions: perms });
+            showToast(`Đã đặt lại số lượt xem của ${email} về 0`, 'info');
+        };
+
+        window.resetDevices = async (email) => {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const perms = { ...docItem.permissions };
+            perms[email].devices = [];
+            await saveDocToStore({ ...docItem, permissions: perms });
+            await logSecurityEvent(docItem.title, 'info', `Reset danh sách thiết bị cho ${email}`);
+            showToast(`Đã xóa danh sách thiết bị của ${email}`, 'info');
+        };
+
+        window.toggleRevoke = async (email) => {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const perms = { ...docItem.permissions };
+            perms[email].revoked = !perms[email].revoked;
+            await saveDocToStore({ ...docItem, permissions: perms });
+            await logSecurityEvent(docItem.title, perms[email].revoked ? 'warning' : 'info',
+                perms[email].revoked ? `Thu hồi quyền xem của ${email}` : `Cấp lại quyền xem cho ${email}`);
+            showToast(perms[email].revoked ? `Đã thu hồi quyền của ${email}` : `Đã cấp lại quyền cho ${email}`, perms[email].revoked ? 'warning' : 'success');
+        };
+
+        window.killSwitchAll = async () => {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const perms = { ...(docItem.permissions || {}) };
+            Object.keys(perms).forEach(em => { perms[em].revoked = true; });
+            await saveDocToStore({ ...docItem, permissions: perms });
+            await logSecurityEvent(docItem.title, 'critical', 'Kích hoạt Kill-switch: Thu hồi khẩn cấp TẤT CẢ quyền xem');
+            showToast('Đã thu hồi khẩn cấp quyền xem của tất cả người dùng!', 'error');
+        };
+
+        // ==================== TẢI LÊN & XÓA TÀI LIỆU ====================
+        window.openUploadModal = () => {
+            document.getElementById('upload-modal').classList.remove('hidden');
+            document.getElementById('upload-modal').classList.add('flex');
+        };
+        window.closeUploadModal = () => {
+            document.getElementById('upload-modal').classList.add('hidden');
+            document.getElementById('upload-modal').classList.remove('flex');
+            document.getElementById('upload-form').reset();
+            document.getElementById('file-name-label').textContent = 'Nhấn để chọn tệp (.pdf, .docx)';
+        };
+        window.handleFileSelect = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('file-name-label').textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                const titleInput = document.getElementById('doc-title');
+                if (!titleInput.value) titleInput.value = file.name;
+            }
+        };
+
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('doc-title').value.trim();
+            const file = document.getElementById('doc-file').files[0];
+            if (!file) return;
+            if (file.size > 700 * 1024) {
+                showToast('Tệp vượt quá giới hạn 700KB cho bản đồng bộ đám mây.', 'error');
+                return;
+            }
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext !== 'pdf' && ext !== 'docx') {
+                showToast('Chỉ hỗ trợ định dạng .pdf và .docx', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async () => {
+                const newDoc = {
+                    id: 'doc-' + Date.now(),
+                    title,
+                    type: ext,
+                    ownerEmail: currentUser.email,
+                    createdAt: new Date().toISOString(),
+                    sizeLabel: `${(file.size / 1024).toFixed(1)} KB`,
+                    base64Data: reader.result.split(',')[1],
+                    permissions: {}
+                };
+                await saveDocToStore(newDoc);
+                await logSecurityEvent(title, 'info', 'Tải lên tài liệu bảo mật mới');
+                showToast('Tải lên thành công! Hãy bấm nút Quyền để cấp quyền theo Email.', 'success');
+                closeUploadModal();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        window.deleteDocument = async (docId) => {
+            if (useCloud && firebaseUser && db) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'documents_pro', docId));
+            } else {
+                documents = documents.filter(d => d.id !== docId);
+                renderDocuments();
+            }
+            showToast('Đã xóa tài liệu khỏi kho', 'info');
+        };
+
+        // ==================== MỞ TÀI LIỆU & KIỂM TRA 9 LỚP BẢO MẬT ====================
+        window.openSecureDocument = async (docId) => {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+
+            const isOwner = docItem.ownerEmail === currentUser.email;
+            let quotaLabel = 'Chủ sở hữu (Toàn quyền)';
+
+            if (!isOwner) {
+                const perms = { ...(docItem.permissions || {}) };
+                const perm = perms[currentUser.email];
+
+                // 1. Kiểm tra có trong danh sách cấp quyền không
+                if (!perm) {
+                    await logSecurityEvent(docItem.title, 'warning', 'Bị từ chối truy cập (Email chưa được cấp quyền)');
+                    showDeniedModal('Chưa được cấp quyền', `Tài khoản ${currentUser.email} không nằm trong danh sách được phép xem tài liệu này.`);
+                    return;
+                }
+
+                // 2. Kiểm tra thu hồi quyền (Revoke)
+                if (perm.revoked) {
+                    await logSecurityEvent(docItem.title, 'critical', 'Cố gắng mở tài liệu đã bị thu hồi quyền');
+                    showDeniedModal('Quyền xem đã bị thu hồi', 'Quyền xem tài liệu này đã bị chủ sở hữu thu hồi. Vui lòng liên hệ quản trị viên.', 'fa-ban');
+                    return;
+                }
+
+                // 3. Kiểm tra giới hạn thiết bị (Device Limit)
+                const devices = [...(perm.devices || [])];
+                if (!devices.includes(currentDevice.id)) {
+                    if (perm.maxDevices > 0 && devices.length >= perm.maxDevices) {
+                        await logSecurityEvent(docItem.title, 'critical', `Chặn thiết bị lạ ${currentDevice.id} (Vượt giới hạn ${perm.maxDevices} thiết bị)`);
+                        showDeniedModal('Vượt quá giới hạn thiết bị', `Tài khoản của bạn chỉ được phép xem trên tối đa ${perm.maxDevices} thiết bị (${devices.join(', ')}). Thiết bị hiện tại (${currentDevice.name}) bị từ chối.`, 'fa-laptop-mobile');
+                        return;
+                    }
+                    devices.push(currentDevice.id);
+                    perm.devices = devices;
+                }
+
+                // 4. Kiểm tra giới hạn số lần xem (View Limit)
+                if (perm.maxViews > 0 && perm.viewsUsed >= perm.maxViews) {
+                    await logSecurityEvent(docItem.title, 'warning', `Bị chặn do đã hết số lượt xem (${perm.viewsUsed}/${perm.maxViews})`);
+                    showDeniedModal('Đã hết số lượt xem cho phép', `Bạn đã sử dụng hết ${perm.viewsUsed}/${perm.maxViews} lượt xem được cấp cho tài liệu này.`, 'fa-hourglass-end');
+                    return;
+                }
+
+                // Hợp lệ -> Cộng +1 lượt xem và lưu thiết bị
+                perm.viewsUsed = (perm.viewsUsed || 0) + 1;
+                perms[currentUser.email] = perm;
+                await saveDocToStore({ ...docItem, permissions: perms });
+
+                const maxVText = perm.maxViews > 0 ? perm.maxViews : '∞';
+                quotaLabel = `Lượt ${perm.viewsUsed}/${maxVText}`;
+                await logSecurityEvent(docItem.title, 'info', `Mở xem tài liệu (${quotaLabel} • Thiết bị ${currentDevice.id})`);
+            } else {
+                await logSecurityEvent(docItem.title, 'info', `Chủ sở hữu mở kiểm tra tài liệu`);
+            }
+
+            // Hiển thị trình xem bảo mật
+            currentViewingDoc = { ...docItem, _quotaLabel: quotaLabel };
+            currentZoom = 1.0;
+            spotlightActive = false;
+            strictFocusActive = true;
+            updateStrictFocusBtn();
+
+            document.getElementById('spotlight-overlay').classList.add('hidden');
+            document.getElementById('document-stage').style.transform = 'scale(1)';
+            document.getElementById('zoom-level').textContent = '100%';
+            document.getElementById('viewer-title').textContent = docItem.title;
+            document.getElementById('viewer-quota-badge').textContent = quotaLabel;
+            document.getElementById('viewer-device-info').textContent = `${currentUser.email} • ${currentDevice.id}`;
+
+            const viewer = document.getElementById('secure-viewer');
+            viewer.classList.remove('hidden');
+            viewer.classList.add('flex');
+
+            startDynamicWatermark(quotaLabel);
+            startForensicFloater(quotaLabel);
+
+            const pdfContainer = document.getElementById('pdf-viewer-container');
+            const docxContainer = document.getElementById('docx-viewer-container');
+            const pdfControls = document.getElementById('pdf-controls');
+
+            if (docItem.type === 'pdf') {
+                docxContainer.classList.add('hidden');
+                pdfContainer.classList.remove('hidden');
+                pdfControls.classList.remove('hidden');
+                pdfControls.classList.add('flex');
+
+                if (docItem.isSample) {
+                    pdfDocInstance = null;
+                    currentPdfPage = 1;
+                    totalPdfPages = docItem.samplePages || 3;
+                    renderSamplePdfPage(currentPdfPage);
+                } else {
+                    const binary = atob(docItem.base64Data);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    pdfDocInstance = await pdfjsLib.getDocument({ data: bytes }).promise;
+                    totalPdfPages = pdfDocInstance.numPages;
+                    currentPdfPage = 1;
+                    renderRealPdfPage(currentPdfPage);
+                }
+            } else {
+                pdfContainer.classList.add('hidden');
+                pdfControls.classList.add('hidden');
+                pdfControls.classList.remove('flex');
+                docxContainer.classList.remove('hidden');
+
+                if (docItem.isSample) {
+                    docxContainer.innerHTML = docItem.htmlContent;
+                } else {
+                    const binary = atob(docItem.base64Data);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    const res = await mammoth.convertToHtml({ arrayBuffer: bytes.buffer });
+                    docxContainer.innerHTML = res.value || '<p>Tài liệu trống.</p>';
+                }
+            }
+        };
+
+        async function renderRealPdfPage(pageNum) {
+            if (!pdfDocInstance) return;
+            const page = await pdfDocInstance.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.getElementById('pdf-canvas');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            document.getElementById('pdf-page-info').textContent = `${pageNum}/${totalPdfPages}`;
+        }
+
+        function renderSamplePdfPage(pageNum) {
+            const canvas = document.getElementById('pdf-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 794;
+            canvas.height = 1020;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Header
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, 105);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px Inter, sans-serif';
+            ctx.fillText('BÁO CÁO HỢP ĐỒNG & TÀI CHÍNH MẬT 2026', 45, 52);
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = '13px Inter, sans-serif';
+            ctx.fillText(`DocShield Pro Canvas DRM • Không thể tải xuống hay in ấn • Trang ${pageNum}/${totalPdfPages}`, 45, 80);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 19px Inter, sans-serif';
+            if (pageNum === 1) {
+                ctx.fillText('1. Tổng quan doanh thu & Dự báo tăng trưởng', 45, 160);
+                ctx.font = '14px Inter, sans-serif';
+                ctx.fillStyle = '#334155';
+                ctx.fillText('Tài liệu này được render trực tiếp lên phần tử Canvas bảo mật, không chứa liên kết', 45, 195);
+                ctx.fillText('tải tệp PDF gốc và tự động gắn Watermark định danh theo Email + Mã thiết bị.', 45, 218);
+
+                const bars = [
+                    { label: 'Q1/2026', val: 150, color: '#3b82f6' },
+                    { label: 'Q2/2026', val: 230, color: '#2563eb' },
+                    { label: 'Q3/2026', val: 310, color: '#1d4ed8' },
+                    { label: 'Q4/2026', val: 390, color: '#1e3a8a' }
+                ];
+                bars.forEach((b, i) => {
+                    const x = 100 + i * 155;
+                    const y = 640 - b.val;
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(x, y, 80, b.val);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 14px Inter, sans-serif';
+                    ctx.fillText(b.label, x + 12, 668);
+                    ctx.fillText(`$${b.val}K`, x + 16, y - 12);
+                });
+            } else if (pageNum === 2) {
+                ctx.fillText('2. Điều khoản bảo mật & Giới hạn truy cập', 45, 160);
+                ctx.font = '14px Inter, sans-serif';
+                ctx.fillStyle = '#334155';
+                ctx.fillText('• Mỗi Email được cấp giới hạn số lần xem cụ thể (1, 2, 3, 5 lần hoặc tùy chỉnh).', 45, 205);
+                ctx.fillText('• Hệ thống tự động khóa thiết bị (Device Fingerprint) ngay từ lần mở đầu tiên.', 45, 238);
+                ctx.fillText('• Chủ sở hữu có thể thu hồi quyền xem ngay lập tức kể cả khi tài liệu đang mở.', 45, 271);
+                ctx.fillText('• Bật Rèm bảo mật (Spotlight View) để chống chụp ảnh toàn trang tài liệu.', 45, 304);
+            } else {
+                ctx.fillText('3. Xác nhận cam kết bảo mật thông tin', 45, 160);
+                ctx.font = '14px Inter, sans-serif';
+                ctx.fillStyle = '#334155';
+                ctx.fillText('Mọi hành vi cố tình chụp ảnh màn hình, quay video màn hình hoặc sao chép nội dung', 45, 205);
+                ctx.fillText('đều được hệ thống DocShield Pro ghi nhận tự động vào Nhật ký bảo mật.', 45, 230);
+            }
+            document.getElementById('pdf-page-info').textContent = `${pageNum}/${totalPdfPages}`;
+        }
+
+        window.changePdfPage = (delta) => {
+            const next = currentPdfPage + delta;
+            if (next < 1 || next > totalPdfPages) return;
+            currentPdfPage = next;
+            if (currentViewingDoc?.isSample) renderSamplePdfPage(currentPdfPage);
+            else renderRealPdfPage(currentPdfPage);
+        };
+
+        window.changeZoom = (delta) => {
+            currentZoom = Math.min(1.8, Math.max(0.6, currentZoom + delta));
+            document.getElementById('document-stage').style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoom-level').textContent = `${Math.round(currentZoom * 100)}%`;
+        };
+
+        window.toggleSpotlight = () => {
+            spotlightActive = !spotlightActive;
+            document.getElementById('spotlight-overlay').classList.toggle('hidden', !spotlightActive);
+            const btn = document.getElementById('spotlight-btn');
+            btn.className = spotlightActive
+                ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition'
+                : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition';
+        };
+
+        window.toggleStrictFocus = () => {
+            strictFocusActive = !strictFocusActive;
+            updateStrictFocusBtn();
+            showToast(strictFocusActive ? 'Đã BẬT Khóa tiêu điểm chống quay màn hình' : 'Đã TẮT Khóa tiêu điểm', 'info');
+        };
+
+        function updateStrictFocusBtn() {
+            const btn = document.getElementById('strict-focus-btn');
+            btn.className = strictFocusActive
+                ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition'
+                : 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition';
+            btn.innerHTML = `<i class="fa-solid fa-video-slash"></i><span class="hidden lg:inline">Chống quay: ${strictFocusActive ? 'BẬT' : 'TẮT'}</span>`;
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            if (!spotlightActive) return;
+            document.getElementById('spotlight-overlay').style.setProperty('--mouse-y', `${e.clientY}px`);
+        });
+
+        window.closeViewer = () => {
+            currentViewingDoc = null;
+            spotlightActive = false;
+            clearInterval(watermarkTimer);
+            clearInterval(forensicTimer);
+            document.getElementById('secure-viewer').classList.add('hidden');
+            document.getElementById('secure-viewer').classList.remove('flex');
+            document.getElementById('spotlight-overlay').classList.add('hidden');
+        };
+
+        // ==================== WATERMARK ĐỘNG & FORENSIC FLOATER ====================
+        function startDynamicWatermark(quotaLabel) {
+            const container = document.getElementById('watermark-container');
+            const update = () => {
+                const now = new Date().toLocaleTimeString('vi-VN');
+                let html = '';
+                for (let i = 0; i < 18; i++) {
+                    html += `
+                        <div class="watermark-item">
+                            <span>${currentUser.email} • ${currentDevice.id}</span>
+                            <span style="font-size:10px;opacity:0.9;">${quotaLabel} • ${now} • ${currentUser.sessionId}</span>
+                        </div>
+                    `;
+                }
+                container.innerHTML = html;
+            };
+            update();
+            clearInterval(watermarkTimer);
+            watermarkTimer = setInterval(update, 1000);
+        }
+
+        function startForensicFloater(quotaLabel) {
+            const el = document.getElementById('forensic-floater');
+            const move = () => {
+                const top = 10 + Math.floor(Math.random() * 75);
+                const left = 10 + Math.floor(Math.random() * 55);
+                el.style.top = `${top}%`;
+                el.style.left = `${left}%`;
+                el.textContent = `ID: ${currentUser.email} | ${currentDevice.id} | ${quotaLabel} | ${new Date().toLocaleTimeString('vi-VN')}`;
+            };
+            move();
+            clearInterval(forensicTimer);
+            forensicTimer = setInterval(move, 2800);
+        }
+
+        // ==================== CHỐNG CHỤP & QUAY MÀN HÌNH (BLACKOUT SHIELD) ====================
+        function triggerBlackout(reason, severity = 'critical') {
+            if (!currentViewingDoc) return;
+            const shield = document.getElementById('blackout-shield');
+            if (!shield.classList.contains('hidden')) return;
+
+            document.getElementById('blackout-reason').textContent = reason;
+            shield.classList.remove('hidden');
+            shield.classList.add('flex');
+            logSecurityEvent(currentViewingDoc.title, severity, reason);
+        }
+
+        window.dismissBlackout = () => {
+            const shield = document.getElementById('blackout-shield');
+            shield.classList.add('hidden');
+            shield.classList.remove('flex');
+        };
+
+        // Mất tiêu điểm / Chuyển tab / Rời chuột khỏi cửa sổ (Strict Focus Lock)
+        window.addEventListener('blur', () => {
+            triggerBlackout('Phát hiện mất tiêu điểm cửa sổ (nghi vấn mở công cụ chụp/quay màn hình hoặc chuyển ứng dụng).');
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) triggerBlackout('Phát hiện chuyển tab trình duyệt khi đang xem tài liệu mật.');
+        });
+        document.addEventListener('mouseleave', () => {
+            if (currentViewingDoc && strictFocusActive) {
+                triggerBlackout('Khóa tiêu điểm chống quay màn hình: Con trỏ chuột rời khỏi vùng xem tài liệu.', 'warning');
+            }
+        });
+
+        // Chặn copy, cut, selectstart
+        ['copy', 'cut', 'selectstart'].forEach(evt => {
+            document.addEventListener(evt, (e) => {
+                if (currentViewingDoc) {
+                    e.preventDefault();
+                    if (evt !== 'selectstart') {
+                        logSecurityEvent(currentViewingDoc.title, 'warning', `Chặn thao tác ${evt.toUpperCase()} nội dung`);
+                        showToast('Không được phép sao chép nội dung tài liệu!', 'warning');
+                    }
+                }
+            });
+        });
+
+        // Chặn phím tắt chụp màn hình, lưu, in, copy, DevTools
+        document.addEventListener('keydown', (e) => {
+            if (!currentViewingDoc) return;
+            const key = e.key.toLowerCase();
+
+            if (e.key === 'PrintScreen') {
+                e.preventDefault();
+                triggerBlackout('Phát hiện nhấn phím PrintScreen (Chụp ảnh màn hình).');
+                return;
+            }
+            if (e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(key)) {
+                e.preventDefault();
+                triggerBlackout('Phát hiện tổ hợp phím chụp ảnh màn hình hệ thống.');
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'c', 'a', 'u'].includes(key)) {
+                e.preventDefault();
+                const actionMap = { s: 'Lưu/Tải về', p: 'In tài liệu', c: 'Sao chép', a: 'Chọn tất cả', u: 'Xem mã nguồn' };
+                logSecurityEvent(currentViewingDoc.title, 'warning', `Chặn phím tắt ${actionMap[key]} (Ctrl+${key.toUpperCase()})`);
+                showToast(`Thao tác ${actionMap[key]} bị chặn để bảo vệ tài liệu!`, 'warning');
+                return;
+            }
+            if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))) {
+                e.preventDefault();
+                triggerBlackout('Phát hiện cố gắng mở công cụ kiểm tra mã nguồn (DevTools).');
+            }
+        });
+
+        // ==================== NHẬT KÝ BẢO MẬT & BỘ LỌC ====================
+        window.setLogFilter = (filter) => {
+            logFilter = filter;
+            ['all', 'info', 'warning', 'critical'].forEach(f => {
+                const btn = document.getElementById(`log-filter-${f}`);
+                btn.className = f === filter
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100';
+            });
+            renderLogs();
+        };
+
+        function renderLogs() {
+            const tbody = document.getElementById('logs-table-body');
+            const criticalCount = auditLogs.filter(l => l.severity === 'critical' || l.severity === 'warning').length;
+            const badge = document.getElementById('alert-count-badge');
+            badge.textContent = criticalCount;
+            badge.classList.toggle('hidden', criticalCount === 0);
+
+            const filtered = logFilter === 'all' ? auditLogs : auditLogs.filter(l => l.severity === logFilter);
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Chưa có sự kiện nào trong mục này.</td></tr>`;
+                return;
+            }
+
+            const sevBadges = {
+                info: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Thông tin</span>`,
+                warning: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Cảnh báo</span>`,
+                critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Nghiêm trọng</span>`
+            };
+
+            tbody.innerHTML = filtered.map(log => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">${new Date(log.timestamp).toLocaleString('vi-VN')}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-slate-800">${log.email}</div>
+                        <div class="text-[10px] text-cyan-700 font-mono">${log.deviceId || 'N/A'}</div>
+                    </td>
+                    <td class="py-3 px-4 text-slate-700 max-w-[200px] truncate">${log.docTitle}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${sevBadges[log.severity] || sevBadges.info}</td>
+                    <td class="py-3 px-4 text-slate-700 font-medium">${log.detail}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Khởi chạy ứng dụng
+        initFirebase();
+    </script>
+</body>
+</html>
