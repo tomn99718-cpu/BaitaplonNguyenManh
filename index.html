@@ -1194,6 +1194,25 @@ on conflict (id) do nothing;</pre>
             }
         });
 
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-login-email').value.trim().toLowerCase();
+            const password = document.getElementById('admin-login-password').value;
+            const cfg = getAdminConfig();
+            const errEl = document.getElementById('admin-login-error');
+
+            if (email === cfg.email.toLowerCase() && sha256(password) === cfg.passwordHash) {
+                errEl.classList.add('hidden');
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'authenticated');
+                logSecurityEvent(email, 'Hệ thống', 'info', 'Quản trị viên đăng nhập thành công');
+                showAdminDashboard();
+                showToast('Đăng nhập Quản trị viên thành công!', 'success');
+            } else {
+                errEl.classList.remove('hidden');
+                logSecurityEvent(email || 'unknown', 'Hệ thống', 'warning', 'Đăng nhập Quản trị viên thất bại');
+            }
+        });
+
         function logoutAdmin() {
             sessionStorage.removeItem(ADMIN_SESSION_KEY);
             showToast('Đã đăng xuất Quản trị viên', 'info');
