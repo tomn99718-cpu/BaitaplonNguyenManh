@@ -249,6 +249,10 @@
                         <div id="admin-header-email" class="text-xs font-bold text-white">hucesupporter@gmail.com</div>
                         <div class="text-[11px] text-emerald-400 font-mono">Quản trị viên đã xác thực</div>
                     </div>
+                    <button onclick="syncFromSupabase(true)" id="btn-sync-cloud" title="Đồng bộ dữ liệu mới nhất từ Supabase" class="px-3 py-2.5 bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold rounded-xl border border-slate-800 transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Đồng bộ Cloud</span>
+                    </button>
                     <button onclick="openUploadModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center gap-2 shrink-0">
                         <i data-lucide="upload-cloud" class="w-4 h-4"></i>
                         <span>Tải lên (>50MB)</span>
@@ -403,8 +407,12 @@
                                 <input type="text" id="sb-bucket" value="docshield-files" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-indigo-500 outline-none">
                             </div>
                             <div class="flex flex-wrap gap-2 pt-1">
-                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Lưu cấu hình</button>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Lưu & Đồng bộ</button>
                                 <button type="button" onclick="testSupabaseConnection()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">Kiểm tra kết nối</button>
+                                <button type="button" onclick="exportConfiguredHtml()" class="px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-bold border border-indigo-500/30 transition flex items-center gap-1.5">
+                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                                    <span>Xuất index.html gắn sẵn Supabase</span>
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -460,10 +468,16 @@ create table if not exists public.docshield_docs (
   type text not null,
   source text not null,
   cloud_url text,
+  storage_path text,
   size_label text,
   permissions jsonb default '{}'::jsonb,
+  layers jsonb default '[]'::jsonb,
   created_at timestamptz default now()
 );
+
+-- Bổ sung cột nếu bạn đã tạo bảng từ phiên bản trước
+alter table public.docshield_docs add column if not exists storage_path text;
+alter table public.docshield_docs add column if not exists layers jsonb default '[]'::jsonb;
 
 -- 2. Tạo bảng nhật ký bảo mật
 create table if not exists public.docshield_logs (
@@ -476,10 +490,31 @@ create table if not exists public.docshield_logs (
   created_at timestamptz default now()
 );
 
--- 3. Tạo Storage Bucket cho tệp PDF/Word nặng
+-- 3. Mở quyền truy cập cho ứng dụng web tĩnh (GitHub Pages)
+alter table public.docshield_docs disable row level security;
+alter table public.docshield_logs disable row level security;
+
+-- 4. Tạo Storage Bucket công khai cho tệp PDF/Word (miễn phí tới 50MB/tệp)
 insert into storage.buckets (id, name, public)
 values ('docshield-files', 'docshield-files', true)
-on conflict (id) do nothing;</pre>
+on conflict (id) do update set public = true;
+
+-- 5. Cấp quyền tải lên / xem / xóa tệp trong bucket docshield-files
+drop policy if exists "DocShield Public Read" on storage.objects;
+create policy "DocShield Public Read" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Upload" on storage.objects;
+create policy "DocShield Public Upload" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Update" on storage.objects;
+create policy "DocShield Public Update" on storage.objects
+  for update to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Delete" on storage.objects;
+create policy "DocShield Public Delete" on storage.objects
+  for delete to anon, authenticated using (bucket_id = 'docshield-files');</pre>
                 </div>
             </div>
         </main>
@@ -572,7 +607,7 @@ on conflict (id) do nothing;</pre>
 
                 <div id="upload-progress-wrap" class="hidden space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
                     <div class="flex items-center justify-between text-xs">
-                        <span class="text-indigo-300 font-semibold">Đang ghi nhị phân vào IndexedDB...</span>
+                        <span id="upload-progress-label" class="text-indigo-300 font-semibold">Đang xử lý lưu trữ...</span>
                         <span id="upload-progress-pct" class="font-mono text-emerald-400 font-bold">0%</span>
                     </div>
                     <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -822,7 +857,11 @@ on conflict (id) do nothing;</pre>
             return result;
         }
 
-        // ==================== 2. CẤU HÌNH TÀI KHOẢN ADMIN (KHÔNG LƯU PLAINTEXT) ====================
+        // ==================== 2. CẤU HÌNH TÀI KHOẢN ADMIN & SUPABASE MẶC ĐỊNH ====================
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_ANON_KEY = '';
+        const DEFAULT_SUPABASE_BUCKET = 'docshield-files';
+
         const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v1';
         const ADMIN_SESSION_KEY = 'docshield_ent_admin_session_v1';
         const META_KEY = 'docshield_ent_docs_v1';
@@ -984,6 +1023,7 @@ on conflict (id) do nothing;</pre>
         let auditLogs = [];
         let securityLayers = JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null') || DEFAULT_LAYERS;
         let supabaseClient = null;
+        let activeSupabaseCfg = null;
         let logFilter = 'all';
         let uploadMode = 'local';
 
@@ -1021,7 +1061,25 @@ on conflict (id) do nothing;</pre>
         // ==================== 6. KHỞI TẠO & ĐỊNH TUYẾN 3 LUỒNG GIAO DIỆN ====================
         async function initApp() {
             await openVaultDB();
-            initSupabaseFromStorage();
+
+            // Tự động nạp cấu hình Supabase công khai từ URL chia sẻ (?sb=...) nếu máy khách chưa có cấu hình
+            const params = new URLSearchParams(window.location.search);
+            const sbParam = params.get('sb');
+            if (sbParam) {
+                try {
+                    const parsedSb = JSON.parse(decodeURIComponent(escape(atob(sbParam))));
+                    if (parsedSb && parsedSb.u && parsedSb.k) {
+                        initSupabaseFromStorage({
+                            url: parsedSb.u,
+                            anonKey: parsedSb.k,
+                            bucket: parsedSb.b || 'docshield-files'
+                        });
+                    }
+                } catch (_) {}
+            }
+            if (!supabaseClient) {
+                initSupabaseFromStorage();
+            }
 
             const savedDocs = JSON.parse(localStorage.getItem(META_KEY) || 'null');
             auditLogs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
@@ -1113,10 +1171,8 @@ on conflict (id) do nothing;</pre>
                     const loginEl = document.getElementById('view-admin-login');
                     loginEl.classList.remove('hidden');
                     loginEl.classList.add('flex');
-                    document.getElementById('admin-login-error').classList.add('hidden');
-                    document.getElementById('admin-login-form').reset();
+                    lucide.createIcons();
                 }
-                lucide.createIcons();
                 return;
             }
 
@@ -1128,11 +1184,8 @@ on conflict (id) do nothing;</pre>
         }
 
         function navigateToAdmin() {
-            if (window.location.hash === '#admin') {
-                routeView();
-            } else {
-                window.location.hash = '#admin';
-            }
+            window.location.hash = '#admin';
+            routeView();
         }
 
         function navigateToPortal() {
@@ -1219,7 +1272,7 @@ on conflict (id) do nothing;</pre>
             navigateToPortal();
         }
 
-        function showAdminDashboard() {
+        async function showAdminDashboard() {
             hideAllMainViews();
             const dash = document.getElementById('view-admin-dashboard');
             dash.classList.remove('hidden');
@@ -1235,6 +1288,10 @@ on conflict (id) do nothing;</pre>
             renderLogs();
             updateStorageMonitor();
             lucide.createIcons();
+
+            if (supabaseClient) {
+                await syncFromSupabase(false);
+            }
         }
 
         function switchAdminTab(tab) {
@@ -1262,6 +1319,21 @@ on conflict (id) do nothing;</pre>
 
         function buildClientShareLink(docItem, targetEmail = '') {
             const base = `${window.location.origin}${window.location.pathname}`;
+
+            // Nếu tài liệu đã đồng bộ lên Supabase: dùng link ?doc=... (đồng bộ lượt xem & thu hồi thật trên mọi máy)
+            if (supabaseClient && activeSupabaseCfg && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                const hasEmbeddedCfg = Boolean(DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY);
+                if (hasEmbeddedCfg) {
+                    return `${base}?doc=${encodeURIComponent(docItem.id)}`;
+                }
+                const sbToken = btoa(unescape(encodeURIComponent(JSON.stringify({
+                    u: activeSupabaseCfg.url,
+                    k: activeSupabaseCfg.anonKey,
+                    b: activeSupabaseCfg.bucket || 'docshield-files'
+                }))));
+                return `${base}?doc=${encodeURIComponent(docItem.id)}&sb=${encodeURIComponent(sbToken)}`;
+            }
+
             if (docItem.source === 'cloud_url' && docItem.cloudUrl) {
                 const perm = targetEmail ? (docItem.permissions || {})[targetEmail] : null;
                 const payload = {
@@ -1312,9 +1384,11 @@ on conflict (id) do nothing;</pre>
             grid.innerHTML = documents.map(docItem => {
                 const isPdf = docItem.type === 'pdf';
                 const permCount = Object.keys(docItem.permissions || {}).length;
-                const sourceBadge = docItem.source === 'cloud_url'
-                    ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-mono">Cloud URL (?share)</span>`
-                    : `<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-mono">IndexedDB</span>`;
+                const sourceBadge = docItem.source === 'supabase_storage'
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">Supabase Cloud</span>`
+                    : docItem.source === 'cloud_url'
+                        ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-mono">${docItem.syncedCloud ? 'Cloud URL + Supabase' : 'Cloud URL (?share)'}</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-mono">IndexedDB (Cục bộ)</span>`;
 
                 return `
                     <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 shadow-lg hover:border-indigo-500/40 transition flex flex-col justify-between">
@@ -1404,7 +1478,14 @@ on conflict (id) do nothing;</pre>
             const file = e.target.files[0];
             if (!file) return;
             document.getElementById('file-name-label').textContent = file.name;
-            document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng lưu IndexedDB`;
+            const maxSbBytes = 50 * 1024 * 1024;
+            if (supabaseClient && file.size <= maxSbBytes) {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng đẩy lên Supabase Cloud (Mọi máy xem được)`;
+            } else if (supabaseClient && file.size > maxSbBytes) {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Vượt 50MB của Supabase Free (Sẽ lưu cục bộ IndexedDB hoặc dùng Cloud URL)`;
+            } else {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng lưu IndexedDB (Hãy kết nối Supabase để gửi máy khác)`;
+            }
             const titleInput = document.getElementById('doc-title');
             if (!titleInput.value) titleInput.value = file.name;
         }
@@ -1434,18 +1515,23 @@ on conflict (id) do nothing;</pre>
                 const newDoc = {
                     id: 'cloud-' + Date.now(),
                     title,
-                    type: 'pdf',
+                    type: url.toLowerCase().endsWith('.docx') ? 'docx' : 'pdf',
                     source: 'cloud_url',
                     cloudUrl: url,
                     sizeLabel: 'Cloud Direct Stream',
+                    syncedCloud: Boolean(supabaseClient),
                     createdAt: new Date().toISOString(),
                     permissions: {}
                 };
                 documents.unshift(newDoc);
                 persistMetadata();
+                if (supabaseClient) {
+                    const ok = await upsertDocToSupabase(newDoc);
+                    if (!ok) newDoc.syncedCloud = false;
+                }
                 renderDocuments();
-                logSecurityEvent(adminEmail, title, 'info', 'Thêm tài liệu Cloud Direct PDF URL');
-                showToast('Đã lưu tài liệu Cloud URL thành công!', 'success');
+                logSecurityEvent(adminEmail, title, 'info', 'Thêm tài liệu Cloud Direct URL');
+                showToast(newDoc.syncedCloud ? 'Đã lưu Cloud URL & đồng bộ Supabase!' : 'Đã lưu tài liệu Cloud URL thành công!', 'success');
                 closeUploadModal();
                 return;
             }
@@ -1460,44 +1546,93 @@ on conflict (id) do nothing;</pre>
 
             submitBtn.disabled = true;
             const progWrap = document.getElementById('upload-progress-wrap');
+            const progLabel = document.getElementById('upload-progress-label');
             const progBar = document.getElementById('upload-progress-bar');
             const progPct = document.getElementById('upload-progress-pct');
             progWrap.classList.remove('hidden');
+
+            const maxSbBytes = 50 * 1024 * 1024;
+            const useSupabaseStorage = Boolean(supabaseClient && activeSupabaseCfg && file.size <= maxSbBytes);
+            progLabel.textContent = useSupabaseStorage
+                ? 'Đang tải tệp lên Supabase Storage Cloud...'
+                : 'Đang ghi nhị phân vào IndexedDB...';
 
             let pct = 15;
             progBar.style.width = '15%';
             progPct.textContent = '15%';
             const timer = setInterval(() => {
-                if (pct < 85) { pct += 10; progBar.style.width = `${pct}%`; progPct.textContent = `${pct}%`; }
-            }, 120);
+                if (pct < 85) { pct += 8; progBar.style.width = `${pct}%`; progPct.textContent = `${pct}%`; }
+            }, 180);
 
             try {
                 const docId = 'doc-' + Date.now();
-                await saveBinaryToIDB(docId, file);
+                let newDoc = null;
+
+                if (useSupabaseStorage) {
+                    const bucket = activeSupabaseCfg.bucket || 'docshield-files';
+                    const storagePath = `${docId}.${ext}`;
+                    const { error: upErr } = await supabaseClient.storage
+                        .from(bucket)
+                        .upload(storagePath, file, {
+                            cacheControl: '3600',
+                            upsert: true,
+                            contentType: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        });
+                    if (upErr) throw new Error('Supabase Storage: ' + upErr.message);
+
+                    const { data: pubData } = supabaseClient.storage.from(bucket).getPublicUrl(storagePath);
+                    newDoc = {
+                        id: docId,
+                        title,
+                        type: ext,
+                        source: 'supabase_storage',
+                        cloudUrl: pubData.publicUrl,
+                        storagePath,
+                        syncedCloud: true,
+                        sizeLabel: formatBytes(file.size),
+                        createdAt: new Date().toISOString(),
+                        permissions: {}
+                    };
+                    const dbOk = await upsertDocToSupabase(newDoc);
+                    if (!dbOk) throw new Error('Đã tải tệp lên Storage nhưng không ghi được bảng docshield_docs. Hãy kiểm tra lại mã SQL.');
+                } else {
+                    await saveBinaryToIDB(docId, file);
+                    newDoc = {
+                        id: docId,
+                        title,
+                        type: ext,
+                        source: 'idb',
+                        syncedCloud: false,
+                        sizeLabel: formatBytes(file.size),
+                        createdAt: new Date().toISOString(),
+                        permissions: {}
+                    };
+                }
+
                 clearInterval(timer);
                 progBar.style.width = '100%';
                 progPct.textContent = '100%';
 
-                const newDoc = {
-                    id: docId,
-                    title,
-                    type: ext,
-                    source: 'idb',
-                    sizeLabel: formatBytes(file.size),
-                    createdAt: new Date().toISOString(),
-                    permissions: {}
-                };
                 documents.unshift(newDoc);
                 persistMetadata();
                 renderDocuments();
                 await updateStorageMonitor();
-                logSecurityEvent(adminEmail, title, 'info', `Tải lên tệp nhị phân IndexedDB (${formatBytes(file.size)})`);
-                showToast(`Đã lưu tệp ${formatBytes(file.size)} thành công!`, 'success');
+                logSecurityEvent(adminEmail, title, 'info', useSupabaseStorage
+                    ? `Tải lên Supabase Cloud (${formatBytes(file.size)})`
+                    : `Tải lên tệp nhị phân IndexedDB (${formatBytes(file.size)})`);
+
+                if (useSupabaseStorage) {
+                    showToast(`Đã đẩy tệp ${formatBytes(file.size)} lên Supabase Cloud! Khách hàng có thể mở ngay.`, 'success');
+                } else if (supabaseClient && file.size > maxSbBytes) {
+                    showToast(`Tệp vượt 50MB nên lưu cục bộ IndexedDB. Để gửi máy khác, hãy dùng Cloud Direct URL (R2).`, 'warning');
+                } else {
+                    showToast(`Đã lưu tệp ${formatBytes(file.size)} vào IndexedDB cục bộ.`, 'success');
+                }
                 setTimeout(() => { submitBtn.disabled = false; closeUploadModal(); }, 250);
             } catch (err) {
                 clearInterval(timer);
                 submitBtn.disabled = false;
-                showToast('Lỗi lưu IndexedDB: ' + err.message, 'error');
+                showToast('Lỗi tải lên: ' + err.message, 'error');
             }
         });
 
@@ -1505,6 +1640,9 @@ on conflict (id) do nothing;</pre>
             const docItem = documents.find(d => d.id === docId);
             if (!docItem) return;
             if (docItem.source === 'idb') await deleteBinaryFromIDB(docId);
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage')) {
+                await deleteDocFromSupabase(docItem);
+            }
             documents = documents.filter(d => d.id !== docId);
             persistMetadata();
             renderDocuments();
@@ -1546,10 +1684,12 @@ on conflict (id) do nothing;</pre>
 
         function toggleCustomViewsInput() {
             const sel = document.getElementById('perm-max-views').value;
-            document.getElementById('perm-custom-views').classList.toggle('hidden', sel !== 'custom');
+            const customInput = document.getElementById('perm-custom-views');
+            customInput.classList.toggle('hidden', sel !== 'custom');
+            if (sel === 'custom') customInput.focus();
         }
 
-        document.getElementById('add-perm-form').addEventListener('submit', (e) => {
+        document.getElementById('add-perm-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
@@ -1576,6 +1716,9 @@ on conflict (id) do nothing;</pre>
             };
 
             persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
             renderPermList();
             renderDocuments();
             logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Cấp quyền Gmail ${email} (${maxViews === 0 ? '∞' : maxViews} lượt)`);
@@ -1603,48 +1746,63 @@ on conflict (id) do nothing;</pre>
         function renderPermList() {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
-            const container = document.getElementById('perm-list');
+            const listEl = document.getElementById('perm-list');
             const entries = Object.entries(docItem.permissions || {});
 
             if (entries.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 bg-slate-950/50 rounded-xl">Chưa có Gmail khách hàng nào được cấp quyền.</div>`;
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">Chưa có Gmail khách hàng nào được cấp quyền cho tài liệu này.</div>`;
                 return;
             }
 
-            container.innerHTML = entries.map(([email, p]) => {
-                const maxVText = p.maxViews === 0 ? '∞' : p.maxViews;
-                const maxDText = p.maxDevices === 0 ? '∞' : p.maxDevices;
-                const devices = p.devices || [];
-                const isExhausted = p.maxViews > 0 && p.viewsUsed >= p.maxViews;
+            listEl.innerHTML = entries.map(([email, p]) => {
+                const safeEmail = email.replace(/'/g, "\\'");
+                const isExpired = p.expiry && new Date() > new Date(p.expiry + 'T23:59:59');
+                const isExhausted = p.maxViews > 0 && (p.viewsUsed || 0) >= p.maxViews;
+
+                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Đang hoạt động</span>`;
+                if (p.revoked) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Đã thu hồi</span>`;
+                } else if (isExpired) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Hết hạn</span>`;
+                } else if (isExhausted) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Hết lượt xem</span>`;
+                }
+
+                const viewsText = p.maxViews > 0 ? `${p.viewsUsed || 0}/${p.maxViews} lượt` : `${p.viewsUsed || 0}/∞ lượt`;
+                const devicesCount = (p.devices || []).length;
+                const devicesText = p.maxDevices > 0 ? `${devicesCount}/${p.maxDevices} thiết bị` : `${devicesCount}/∞ thiết bị`;
 
                 return `
-                    <div class="p-4 rounded-xl border ${p.revoked ? 'bg-rose-950/20 border-rose-500/30' : 'bg-slate-950/60 border-slate-800'} space-y-2.5">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-white text-xs">${email}</span>
-                                ${p.revoked
-                                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">Đã thu hồi</span>`
-                                    : isExhausted
-                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Hết lượt</span>`
-                                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Hoạt động</span>`
-                                }
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-white truncate">${email}</div>
+                                <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="font-mono text-indigo-300">${viewsText}</span>
+                                    <span>•</span>
+                                    <span class="font-mono text-sky-300">${devicesText}</span>
+                                    ${p.expiry ? `<span>• Hạn: ${p.expiry}</span>` : ''}
+                                    ${p.pin ? `<span>• PIN: <strong class="text-amber-300">${p.pin}</strong></span>` : ''}
+                                </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <button onclick="sendViaGmail('${email}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1">
-                                    <i data-lucide="send" class="w-3 h-3"></i><span>Gửi qua Gmail</span>
-                                </button>
-                                <button onclick="addOneView('${email}')" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-[11px] font-bold">+1 lượt</button>
-                                <button onclick="resetViews('${email}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">Reset</button>
-                                <button onclick="toggleRevoke('${email}')" class="px-2 py-1 rounded-lg text-[11px] font-bold ${p.revoked ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-                                    ${p.revoked ? 'Cấp lại' : 'Thu hồi'}
-                                </button>
-                            </div>
+                            ${statusBadge}
                         </div>
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg">
-                            <span>Lượt: <strong class="text-white">${p.viewsUsed}/${maxVText}</strong></span>
-                            <span>Thiết bị: <strong class="text-white">${devices.length}/${maxDText}</strong></span>
-                            ${p.pin ? `<span>PIN: <strong class="text-amber-300 font-mono">${p.pin}</strong></span>` : ''}
-                            ${p.expiry ? `<span>Hạn: <strong class="text-sky-300">${p.expiry}</strong></span>` : ''}
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80">
+                            <button onclick="sendViaGmail('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 transition">
+                                <i data-lucide="send" class="w-3 h-3"></i><span>Gửi qua Gmail</span>
+                            </button>
+                            <button onclick="copyPermLink('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-[11px] font-bold flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i><span>Copy Link</span>
+                            </button>
+                            ${p.maxViews > 0 ? `
+                                <button onclick="addOneView('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">+1 lượt</button>
+                            ` : ''}
+                            <button onclick="resetViews('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">Reset</button>
+                            <button onclick="toggleRevoke('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg ${p.revoked ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25' : 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'} text-[11px] font-semibold transition">
+                                ${p.revoked ? 'Cấp lại' : 'Thu hồi'}
+                            </button>
+                            <button onclick="deletePerm('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold transition ml-auto">Xóa</button>
                         </div>
                     </div>
                 `;
@@ -1652,43 +1810,80 @@ on conflict (id) do nothing;</pre>
             lucide.createIcons();
         }
 
-        function addOneView(email) {
+        function copyPermLink(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const link = buildClientShareLink(docItem, email);
+            copyTextSafe(link, `Đã sao chép link chia sẻ riêng cho ${email}!`);
+        }
+
+        async function deletePerm(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem || !docItem.permissions) return;
+            delete docItem.permissions[email];
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList();
+            renderDocuments();
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Xóa quyền truy cập của ${email}`);
+            showToast(`Đã xóa quyền của ${email}`, 'info');
+        }
+
+        async function addOneView(email) {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
             if (docItem.permissions[email].maxViews > 0) docItem.permissions[email].maxViews += 1;
-            persistMetadata(); renderPermList(); renderDocuments();
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
             showToast(`Đã cộng +1 lượt cho ${email}`, 'success');
         }
 
-        function resetViews(email) {
+        async function resetViews(email) {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
             docItem.permissions[email].viewsUsed = 0;
             docItem.permissions[email].devices = [];
-            persistMetadata(); renderPermList(); renderDocuments();
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
             showToast(`Đã đặt lại lượt xem & thiết bị của ${email}`, 'info');
         }
 
-        function toggleRevoke(email) {
+        async function toggleRevoke(email) {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
             const p = docItem.permissions[email];
             p.revoked = !p.revoked;
-            persistMetadata(); renderPermList(); renderDocuments();
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
             logSecurityEvent(getAdminConfig().email, docItem.title, p.revoked ? 'warning' : 'info', p.revoked ? `Thu hồi quyền ${email}` : `Cấp lại quyền ${email}`);
         }
 
-        function killSwitchAll() {
+        async function killSwitchAll() {
             const docItem = documents.find(d => d.id === currentManageDocId);
             if (!docItem) return;
             Object.keys(docItem.permissions || {}).forEach(em => { docItem.permissions[em].revoked = true; });
-            persistMetadata(); renderPermList(); renderDocuments();
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
             logSecurityEvent(getAdminConfig().email, docItem.title, 'critical', 'Kích hoạt Kill-switch thu hồi toàn bộ quyền xem');
             showToast('Đã kích hoạt Kill-switch khóa toàn bộ quyền!', 'error');
         }
 
         // ==================== 11. CỔNG KHÁCH HÀNG (?doc=... / ?share=...) ====================
-        function openClientGate(docId, shareToken) {
+        async function openClientGate(docId, shareToken) {
             const gate = document.getElementById('view-client-gate');
             gate.classList.remove('hidden');
             gate.classList.add('flex');
@@ -1720,7 +1915,19 @@ on conflict (id) do nothing;</pre>
                 return;
             }
 
-            const found = documents.find(d => d.id === docId);
+            document.getElementById('client-gate-doc-title').textContent = 'Đang tải thông tin tài liệu...';
+            document.getElementById('client-gate-doc-meta').textContent = supabaseClient
+                ? 'Đang xác minh trên máy chủ đám mây Supabase...'
+                : 'Đang kiểm tra bộ nhớ cục bộ...';
+
+            let found = null;
+            if (supabaseClient) {
+                found = await fetchDocFromSupabase(docId);
+            }
+            if (!found) {
+                found = documents.find(d => d.id === docId) || null;
+            }
+
             if (!found) {
                 currentClientDoc = null;
                 document.getElementById('client-gate-doc-title').textContent = 'Không tìm thấy tài liệu';
@@ -1732,14 +1939,17 @@ on conflict (id) do nothing;</pre>
             }
 
             currentClientDoc = found;
+            if (Array.isArray(found.layers) && found.layers.length === 9) {
+                securityLayers = found.layers;
+            }
             document.getElementById('client-gate-doc-title').textContent = found.title;
-            document.getElementById('client-gate-doc-meta').textContent = `${found.type.toUpperCase()} • ${found.sizeLabel || ''}`;
+            document.getElementById('client-gate-doc-meta').textContent = `${found.type.toUpperCase()} • ${found.sizeLabel || ''} ${found.syncedCloud ? '• Đồng bộ đám mây' : ''}`;
             const hasAnyPin = Object.values(found.permissions || {}).some(p => p.pin);
             document.getElementById('client-pin-wrap').classList.toggle('hidden', !hasAnyPin);
             lucide.createIcons();
         }
 
-        document.getElementById('client-auth-form').addEventListener('submit', (e) => {
+        document.getElementById('client-auth-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errEl = document.getElementById('client-auth-error');
             errEl.classList.add('hidden');
@@ -1777,6 +1987,20 @@ on conflict (id) do nothing;</pre>
                 const quotaLabel = rule.maxViews > 0 ? `Lượt ${used + 1}/${rule.maxViews}` : 'Không giới hạn';
                 launchSecureViewer(currentClientDoc, email, quotaLabel, false);
                 return;
+            }
+
+            // Nếu đang dùng Supabase: đọc lại dữ liệu mới nhất ngay trước khi xác thực để chống lách lượt / nhận lệnh thu hồi tức thì
+            if (supabaseClient && (currentClientDoc.syncedCloud || currentClientDoc.source === 'supabase_storage')) {
+                const fresh = await fetchDocFromSupabase(currentClientDoc.id);
+                if (!fresh) {
+                    errEl.textContent = 'Tài liệu đã bị Quản trị viên gỡ bỏ.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                currentClientDoc = fresh;
+                if (Array.isArray(fresh.layers) && fresh.layers.length === 9) {
+                    securityLayers = fresh.layers;
+                }
             }
 
             // Xử lý tài liệu trong kho (?doc=...)
@@ -1824,7 +2048,11 @@ on conflict (id) do nothing;</pre>
             }
 
             perm.viewsUsed = (perm.viewsUsed || 0) + 1;
-            persistMetadata();
+            if (supabaseClient && (currentClientDoc.syncedCloud || currentClientDoc.source === 'supabase_storage' || currentClientDoc.source === 'cloud_url')) {
+                await upsertDocToSupabase(currentClientDoc);
+            } else {
+                persistMetadata();
+            }
             const quotaLabel = perm.maxViews > 0 ? `Lượt ${perm.viewsUsed}/${perm.maxViews}` : `Lượt ${perm.viewsUsed} (∞)`;
             logSecurityEvent(email, currentClientDoc.title, 'info', `Khách hàng mở xem tài liệu (${quotaLabel})`);
             launchSecureViewer(currentClientDoc, email, quotaLabel, false);
@@ -1892,8 +2120,10 @@ on conflict (id) do nothing;</pre>
                     pdfControls.classList.add('flex');
 
                     let pdfSourceUrl = null;
-                    if (docItem.source === 'cloud_url') {
-                        loadingText.textContent = 'Đang kết nối luồng Cloud PDF Stream...';
+                    if (docItem.source === 'cloud_url' || docItem.source === 'supabase_storage') {
+                        loadingText.textContent = docItem.source === 'supabase_storage'
+                            ? 'Đang tải luồng bảo mật từ Supabase Cloud...'
+                            : 'Đang kết nối luồng Cloud PDF Stream...';
                         pdfSourceUrl = docItem.cloudUrl;
                     } else {
                         loadingText.textContent = 'Đang nạp tệp nhị phân từ IndexedDB...';
@@ -1922,6 +2152,13 @@ on conflict (id) do nothing;</pre>
 
                     if (docItem.source === 'sample_html') {
                         docxContainer.innerHTML = docItem.htmlContent;
+                    } else if (docItem.source === 'supabase_storage' || docItem.source === 'cloud_url') {
+                        loadingText.textContent = 'Đang tải và chuyển đổi tài liệu Word từ Cloud...';
+                        const resp = await fetch(docItem.cloudUrl);
+                        if (!resp.ok) throw new Error('Không thể tải tệp Word từ máy chủ đám mây.');
+                        const arrayBuffer = await resp.arrayBuffer();
+                        const result = await mammoth.convertToHtml({ arrayBuffer });
+                        docxContainer.innerHTML = result.value || '<p>Tài liệu trống.</p>';
                     } else {
                         loadingText.textContent = 'Đang chuyển đổi tài liệu Word (.docx)...';
                         const blob = await getBinaryFromIDB(docItem.id);
@@ -2036,6 +2273,10 @@ on conflict (id) do nothing;</pre>
             layer.enabled = !layer.enabled;
             persistLayers();
             renderSecurityLayers();
+            if (supabaseClient) {
+                documents.filter(d => d.syncedCloud || d.source === 'supabase_storage' || d.source === 'cloud_url')
+                    .forEach(d => upsertDocToSupabase(d));
+            }
             showToast(`Đã ${layer.enabled ? 'BẬT' : 'TẮT'} ${layer.title}`, layer.enabled ? 'success' : 'warning');
         }
 
@@ -2178,7 +2419,7 @@ on conflict (id) do nothing;</pre>
 
         // ==================== 14. NHẬT KÝ BẢO MẬT & XUẤT CSV/JSON ====================
         function logSecurityEvent(email, docTitle, severity, detail) {
-            auditLogs.unshift({
+            const entry = {
                 id: 'log-' + Date.now() + Math.random().toString(16).slice(2, 5),
                 timestamp: new Date().toISOString(),
                 email: email || 'system',
@@ -2186,8 +2427,12 @@ on conflict (id) do nothing;</pre>
                 docTitle: docTitle || 'Hệ thống',
                 severity,
                 detail
-            });
+            };
+            auditLogs.unshift(entry);
             persistLogs();
+            if (supabaseClient) {
+                insertLogToSupabase(entry);
+            }
             if (!document.getElementById('view-admin-dashboard').classList.contains('hidden')) renderLogs();
         }
 
@@ -2195,9 +2440,13 @@ on conflict (id) do nothing;</pre>
             logFilter = filter;
             ['all', 'info', 'warning', 'critical'].forEach(f => {
                 const btn = document.getElementById(`log-filter-${f}`);
-                btn.className = f === filter
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                if (!btn) return;
+                if (f === filter) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+                } else {
+                    const color = f === 'warning' ? 'text-amber-300' : f === 'critical' ? 'text-rose-300' : 'text-slate-300';
+                    btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 ${color} hover:bg-slate-700`;
+                }
             });
             renderLogs();
         }
@@ -2205,79 +2454,253 @@ on conflict (id) do nothing;</pre>
         function renderLogs() {
             const tbody = document.getElementById('logs-table-body');
             if (!tbody) return;
-            const alertCount = auditLogs.filter(l => l.severity === 'critical' || l.severity === 'warning').length;
-            const badge = document.getElementById('alert-count-badge');
-            badge.textContent = alertCount;
-            badge.classList.toggle('hidden', alertCount === 0);
+
+            const criticalCount = auditLogs.filter(l => l.severity === 'critical').length;
+            const alertBadge = document.getElementById('alert-count-badge');
+            if (alertBadge) {
+                alertBadge.textContent = criticalCount;
+                alertBadge.classList.toggle('hidden', criticalCount === 0);
+            }
 
             const filtered = logFilter === 'all' ? auditLogs : auditLogs.filter(l => l.severity === logFilter);
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Chưa có sự kiện nào.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-500">Chưa có sự kiện nào trong mục này.</td></tr>`;
                 return;
             }
 
-            const sevBadges = {
-                info: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Thông tin</span>`,
-                warning: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Cảnh báo</span>`,
-                critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Vi phạm</span>`
-            };
-
-            tbody.innerHTML = filtered.map(log => `
-                <tr class="hover:bg-slate-800/40 transition">
-                    <td class="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">${new Date(log.timestamp).toLocaleString('vi-VN')}</td>
-                    <td class="py-3 px-4">
-                        <div class="font-bold text-white">${log.email}</div>
-                        <div class="text-[10px] text-emerald-400 font-mono">${log.deviceId || 'N/A'}</div>
-                    </td>
-                    <td class="py-3 px-4 text-slate-300 max-w-[200px] truncate">${log.docTitle}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">${sevBadges[log.severity] || sevBadges.info}</td>
-                    <td class="py-3 px-4 text-slate-200 font-medium">${log.detail}</td>
-                </tr>
-            `).join('');
-        }
-
-        function exportLogsCSV() {
-            const headers = ['Thoi_gian', 'Email', 'Thiet_bi', 'Tai_lieu', 'Muc_do', 'Chi_tiet'];
-            const rows = auditLogs.map(l => [
-                new Date(l.timestamp).toLocaleString('vi-VN'), l.email, l.deviceId, l.docTitle, l.severity, l.detail
-            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
-            const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-            triggerDownload(blob, `docshield_audit_${Date.now()}.csv`);
-        }
-
-        function exportLogsJSON() {
-            const blob = new Blob([JSON.stringify(auditLogs, null, 2)], { type: 'application/json' });
-            triggerDownload(blob, `docshield_audit_${Date.now()}.json`);
+            tbody.innerHTML = filtered.map(log => {
+                const timeStr = new Date(log.timestamp).toLocaleString('vi-VN');
+                const sevMap = {
+                    info: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">Thông tin</span>`,
+                    warning: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Cảnh báo</span>`,
+                    critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Vi phạm</span>`
+                };
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">${timeStr}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-white">${log.email}</div>
+                            <div class="text-[10px] font-mono text-slate-500">${log.deviceId || ''}</div>
+                        </td>
+                        <td class="py-3 px-4 text-slate-300 max-w-[200px] truncate" title="${log.docTitle}">${log.docTitle}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${sevMap[log.severity] || sevMap.info}</td>
+                        <td class="py-3 px-4 text-slate-300">${log.detail}</td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function triggerDownload(blob, filename) {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click();
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
             document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        // ==================== 15. SUPABASE & CÀI ĐẶT TÀI KHOẢN ADMIN ====================
-        function initSupabaseFromStorage() {
-            const cfg = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || 'null');
-            if (!cfg) return;
-            document.getElementById('sb-url').value = cfg.url || '';
-            document.getElementById('sb-anon-key').value = cfg.anonKey || '';
-            document.getElementById('sb-bucket').value = cfg.bucket || 'docshield-files';
-            if (cfg.url && cfg.anonKey && window.supabase) {
+        function exportLogsCSV() {
+            const headers = ['Timestamp', 'Email', 'DeviceID', 'Document', 'Severity', 'Detail'];
+            const rows = auditLogs.map(l => [
+                l.timestamp, l.email, l.deviceId || '', l.docTitle, l.severity, l.detail
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `docshield-logs-${Date.now()}.csv`);
+            showToast('Đã xuất nhật ký bảo mật định dạng CSV!', 'success');
+        }
+
+        function exportLogsJSON() {
+            const json = JSON.stringify(auditLogs, null, 2);
+            triggerDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), `docshield-logs-${Date.now()}.json`);
+            showToast('Đã xuất nhật ký bảo mật định dạng JSON!', 'success');
+        }
+
+        // ==================== 15. SUPABASE CLOUD ENGINE & CÀI ĐẶT TÀI KHOẢN ADMIN ====================
+        function getSupabaseConfig() {
+            const saved = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || 'null');
+            if (saved && saved.url && saved.anonKey) return saved;
+            if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+                return {
+                    url: DEFAULT_SUPABASE_URL,
+                    anonKey: DEFAULT_SUPABASE_ANON_KEY,
+                    bucket: DEFAULT_SUPABASE_BUCKET || 'docshield-files'
+                };
+            }
+            return null;
+        }
+
+        function initSupabaseFromStorage(overrideCfg = null) {
+            const cfg = overrideCfg || getSupabaseConfig();
+            if (!cfg || !cfg.url || !cfg.anonKey) return;
+            activeSupabaseCfg = cfg;
+            const urlInput = document.getElementById('sb-url');
+            if (urlInput && !overrideCfg) {
+                urlInput.value = cfg.url || '';
+                document.getElementById('sb-anon-key').value = cfg.anonKey || '';
+                document.getElementById('sb-bucket').value = cfg.bucket || 'docshield-files';
+            }
+            if (window.supabase) {
                 try {
                     supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
-                    document.getElementById('sb-conn-badge').textContent = 'Đã cấu hình';
-                    document.getElementById('sb-conn-badge').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
-                    document.getElementById('cloud-status-pill').textContent = 'Supabase Ready';
-                    document.getElementById('cloud-status-pill').className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30 rounded-full';
+                    const badge = document.getElementById('sb-conn-badge');
+                    const pill = document.getElementById('cloud-status-pill');
+                    if (badge) {
+                        badge.textContent = 'Đang kết nối';
+                        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+                    }
+                    if (pill) {
+                        pill.textContent = 'Supabase Cloud ON';
+                        pill.className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full';
+                    }
                 } catch (_) {}
             }
         }
 
-        document.getElementById('supabase-config-form').addEventListener('submit', (e) => {
+        function mapRowToDoc(row) {
+            return {
+                id: row.id,
+                title: row.title,
+                type: row.type,
+                source: row.source,
+                cloudUrl: row.cloud_url || '',
+                storagePath: row.storage_path || '',
+                sizeLabel: row.size_label || '',
+                permissions: row.permissions || {},
+                layers: Array.isArray(row.layers) ? row.layers : [],
+                syncedCloud: true,
+                createdAt: row.created_at || new Date().toISOString()
+            };
+        }
+
+        async function upsertDocToSupabase(docItem) {
+            if (!supabaseClient) return false;
+            try {
+                const payload = {
+                    id: docItem.id,
+                    title: docItem.title,
+                    type: docItem.type,
+                    source: docItem.source,
+                    cloud_url: docItem.cloudUrl || null,
+                    storage_path: docItem.storagePath || null,
+                    size_label: docItem.sizeLabel || '',
+                    permissions: docItem.permissions || {},
+                    layers: securityLayers,
+                    created_at: docItem.createdAt || new Date().toISOString()
+                };
+                const { error } = await supabaseClient
+                    .from('docshield_docs')
+                    .upsert(payload, { onConflict: 'id' });
+                if (error) {
+                    console.error('Supabase upsert error:', error);
+                    return false;
+                }
+                docItem.syncedCloud = true;
+                return true;
+            } catch (err) {
+                console.error('Supabase upsert exception:', err);
+                return false;
+            }
+        }
+
+        async function fetchDocFromSupabase(docId) {
+            if (!supabaseClient) return null;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('docshield_docs')
+                    .select('*')
+                    .eq('id', docId)
+                    .maybeSingle();
+                if (error || !data) return null;
+                return mapRowToDoc(data);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function deleteDocFromSupabase(docItem) {
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient.from('docshield_docs').delete().eq('id', docItem.id);
+                if (docItem.storagePath && activeSupabaseCfg) {
+                    await supabaseClient.storage
+                        .from(activeSupabaseCfg.bucket || 'docshield-files')
+                        .remove([docItem.storagePath]);
+                }
+            } catch (err) {
+                console.error('Supabase delete error:', err);
+            }
+        }
+
+        async function insertLogToSupabase(entry) {
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient.from('docshield_logs').insert({
+                    id: entry.id,
+                    email: entry.email,
+                    device_id: entry.deviceId,
+                    doc_title: entry.docTitle,
+                    severity: entry.severity,
+                    detail: entry.detail,
+                    created_at: entry.timestamp
+                });
+            } catch (_) {}
+        }
+
+        async function syncFromSupabase(showNotify = true) {
+            if (!supabaseClient) {
+                if (showNotify) showToast('Chưa cấu hình Supabase. Hãy vào Tab 4 để kết nối.', 'warning');
+                return;
+            }
+            try {
+                const { data: cloudRows, error: docErr } = await supabaseClient
+                    .from('docshield_docs')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (docErr) throw docErr;
+
+                const cloudDocs = (cloudRows || []).map(mapRowToDoc);
+                const cloudIds = new Set(cloudDocs.map(d => d.id));
+                const localOnlyDocs = documents.filter(d => !d.syncedCloud && !cloudIds.has(d.id));
+                documents = [...cloudDocs, ...localOnlyDocs];
+                persistMetadata();
+                renderDocuments();
+                if (currentManageDocId) renderPermList();
+
+                const { data: logRows, error: logErr } = await supabaseClient
+                    .from('docshield_logs')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(200);
+
+                if (!logErr && Array.isArray(logRows)) {
+                    const cloudLogs = logRows.map(r => ({
+                        id: r.id,
+                        timestamp: r.created_at,
+                        email: r.email,
+                        deviceId: r.device_id,
+                        docTitle: r.doc_title,
+                        severity: r.severity,
+                        detail: r.detail
+                    }));
+                    const cloudLogIds = new Set(cloudLogs.map(l => l.id));
+                    const localOnlyLogs = auditLogs.filter(l => !cloudLogIds.has(l.id));
+                    auditLogs = [...cloudLogs, ...localOnlyLogs]
+                        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                        .slice(0, 300);
+                    persistLogs();
+                    renderLogs();
+                }
+
+                if (showNotify) showToast(`Đã đồng bộ ${cloudDocs.length} tài liệu & nhật ký từ Supabase!`, 'success');
+            } catch (err) {
+                if (showNotify) showToast('Lỗi đồng bộ Supabase: ' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('supabase-config-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const cfg = {
                 url: document.getElementById('sb-url').value.trim(),
@@ -2285,24 +2708,55 @@ on conflict (id) do nothing;</pre>
                 bucket: document.getElementById('sb-bucket').value.trim() || 'docshield-files'
             };
             localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
-            initSupabaseFromStorage();
-            showToast('Đã lưu cấu hình Supabase!', 'success');
+            initSupabaseFromStorage(cfg);
+            showToast('Đã lưu cấu hình Supabase! Đang đồng bộ...', 'success');
+            await syncFromSupabase(true);
         });
 
         async function testSupabaseConnection() {
             const url = document.getElementById('sb-url').value.trim();
             const key = document.getElementById('sb-anon-key').value.trim();
+            const bucket = document.getElementById('sb-bucket').value.trim() || 'docshield-files';
             if (!url || !key) { showToast('Vui lòng nhập đầy đủ Project URL và Anon Key.', 'warning'); return; }
             try {
                 const client = window.supabase.createClient(url, key);
-                const { error } = await client.from('docshield_docs').select('id').limit(1);
-                if (error) {
-                    showToast('Kết nối được tới Supabase nhưng chưa chạy mã SQL tạo bảng: ' + error.message, 'warning');
-                } else {
-                    showToast('Kết nối Supabase & bảng docshield_docs thành công 100%!', 'success');
+                const { error: dbErr } = await client.from('docshield_docs').select('id').limit(1);
+                if (dbErr) {
+                    showToast('Kết nối được Supabase nhưng chưa chạy mã SQL tạo bảng: ' + dbErr.message, 'warning');
+                    return;
                 }
+                const { error: stErr } = await client.storage.from(bucket).list('', { limit: 1 });
+                if (stErr) {
+                    showToast('Bảng dữ liệu OK nhưng chưa tạo Storage Bucket "' + bucket + '": ' + stErr.message, 'warning');
+                    return;
+                }
+                showToast('Kết nối Database & Storage Bucket Supabase thành công 100%!', 'success');
             } catch (err) {
                 showToast('Lỗi kết nối Supabase: ' + err.message, 'error');
+            }
+        }
+
+        async function exportConfiguredHtml() {
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-anon-key').value.trim();
+            const bucket = document.getElementById('sb-bucket').value.trim() || 'docshield-files';
+            if (!url || !key) {
+                showToast('Vui lòng nhập Project URL và Anon Key trước khi xuất tệp.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(window.location.href);
+                if (!res.ok) throw new Error('Không đọc được mã nguồn hiện tại.');
+                let html = await res.text();
+                html = html
+                    .replace(/const DEFAULT_SUPABASE_URL = '.*?';/, `const DEFAULT_SUPABASE_URL = '${url.replace(/'/g, '')}';`)
+                    .replace(/const DEFAULT_SUPABASE_ANON_KEY = '.*?';/, `const DEFAULT_SUPABASE_ANON_KEY = '${key.replace(/'/g, '')}';`)
+                    .replace(/const DEFAULT_SUPABASE_BUCKET = '.*?';/, `const DEFAULT_SUPABASE_BUCKET = '${bucket.replace(/'/g, '')}';`);
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                triggerDownload(blob, 'index.html');
+                showToast('Đã tải xuống index.html gắn sẵn Supabase! Hãy tải đè tệp này lên GitHub.', 'success');
+            } catch (_) {
+                showToast('Không cần xuất cũng dùng được ngay: Link gửi Gmail đã tự đính kèm kết nối Supabase!', 'info');
             }
         }
 
