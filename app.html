@@ -792,19 +792,9 @@ notify pgrst, 'reload schema';</pre>
 
                 <!-- Chỉ hiển thị khi Quản trị viên xem trước; tự động ẩn hoàn toàn với khách hàng -->
                 <div id="admin-viewer-security-controls" class="hidden flex-wrap items-center gap-1.5">
-                    <button onclick="toggleSpotlight()" id="spotlight-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 transition">
-                        <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-600"></i>
-                        <span class="hidden lg:inline">Rèm bảo mật</span>
-                    </button>
-
                     <button onclick="toggleStrictFocus()" id="strict-focus-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition">
                         <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
                         <span class="hidden lg:inline">Chống quay: BẬT</span>
-                    </button>
-
-                    <button onclick="toggleMobileShield()" id="mobile-shield-btn" title="Rèm cảm ứng chạm giữ để đọc chống chụp màn hình di động" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
-                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-rose-600"></i>
-                        <span class="hidden lg:inline">Rèm Mobile: TẮT</span>
                     </button>
                 </div>
             </div>
@@ -852,22 +842,6 @@ notify pgrst, 'reload schema';</pre>
                 <div id="forensic-floater"></div>
             </div>
         </div>
-
-        <!-- Lớp 10: Rèm cảm ứng Chạm giữ để đọc trên di động -->
-        <div id="mobile-touch-shield" class="hidden mobile-shield-locked flex items-center justify-center px-6">
-            <div id="mobile-shield-hint" class="max-w-sm w-full bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-2xl">
-                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto mb-3">
-                    <i data-lucide="hand" class="w-6 h-6"></i>
-                </div>
-                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Chế độ chống chụp di động</div>
-                <p class="text-sm font-bold text-slate-900 mb-2">Chạm & giữ 1 ngón tay lên màn hình để đọc</p>
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    Nội dung chỉ mở theo vùng ngón tay đang giữ. Khi nhấc tay để bấm phím chụp màn hình, trang sẽ <strong class="text-rose-600">tự động che đen tức thì</strong>. Cử chỉ vuốt 3 ngón cũng bị khóa ngay lập tức.
-                </p>
-            </div>
-        </div>
-
-        <div id="spotlight-overlay" class="hidden"></div>
 
         <!-- ==================== BẢNG ĐIỀU KHIỂN ZOOM (PC & DI ĐỘNG) ==================== -->
         <div id="zoom-control-dock" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-[55] w-[calc(100%-1.5rem)] max-w-xl pointer-events-none flex justify-center">

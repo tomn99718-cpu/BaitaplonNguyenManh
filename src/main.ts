@@ -10,8 +10,6 @@ import {
     bindGlobalSecurityListeners,
     configureSecurityHooks,
     dismissBlackout,
-    toggleMobileShield,
-    toggleSpotlight,
     toggleStrictFocus
 } from './securityLayers';
 import {
@@ -137,9 +135,7 @@ Object.assign(window as any, {
     togglePdfScrollMode,
     togglePdfSidebar,
     switchSidebarTab,
-    toggleSpotlight,
     toggleStrictFocus,
-    toggleMobileShield,
     closeViewer,
     dismissBlackout
 });

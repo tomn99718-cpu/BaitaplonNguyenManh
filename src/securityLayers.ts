@@ -1,6 +1,5 @@
 import {
     CLIENT_DEVICE_ID,
-    IS_TOUCH_DEVICE,
     LAYERS_KEY,
     mergeSecurityLayers,
     refreshIcons,
@@ -25,10 +24,7 @@ export function isLayerOn(id: string): boolean {
     return l ? l.enabled : true;
 }
 
-export let spotlightActive = false;
 export let strictFocusActive = true;
-export let mobileShieldActive = false;
-export let isTouchHolding = false;
 
 let watermarkTimer: any = null;
 let forensicTimer: any = null;
@@ -58,16 +54,7 @@ export function isNativeProtectedDesktop(): boolean {
 }
 
 export function resetViewerSecurityModes(isAdminPreview: boolean): void {
-    const isNativeAndroid = Boolean((window as any).Capacitor?.isNativePlatform?.());
-    const isNativeDesktop = isNativeProtectedDesktop();
-
-    // Trên Web PC/Laptop (không phải màn cảm ứng và không phải App Desktop đã bật WDA_EXCLUDEFROMCAPTURE):
-    // Khi Lớp 7 (antiScreenshot) bật và là khách hàng xem -> Tự động bật Rèm Spotlight che toàn trang, chỉ mở vùng đọc quanh chuột
-    // để chống chụp trọn trang bằng các công cụ cắt màn hình ngoài trình duyệt.
-    spotlightActive = !isAdminPreview && !IS_TOUCH_DEVICE && !isNativeDesktop && isLayerOn('antiScreenshot');
     strictFocusActive = isLayerOn('antiRecording');
-    mobileShieldActive = isLayerOn('mobileShield') && IS_TOUCH_DEVICE && !isNativeAndroid;
-    isTouchHolding = false;
 
     const adminSecControls = document.getElementById('admin-viewer-security-controls');
     if (adminSecControls) {
@@ -75,21 +62,11 @@ export function resetViewerSecurityModes(isAdminPreview: boolean): void {
         adminSecControls.classList.toggle('flex', Boolean(isAdminPreview));
     }
 
-    const spotOv = document.getElementById('spotlight-overlay');
-    if (spotOv) {
-        spotOv.classList.toggle('hidden', !spotlightActive);
-    }
-
-    updateSpotlightBtn();
     updateStrictFocusBtn();
-    updateMobileShieldUI();
     startHighFreqFocusScanner();
 }
 
 export function stopViewerSecurityTimers(): void {
-    spotlightActive = false;
-    mobileShieldActive = false;
-    isTouchHolding = false;
     clearInterval(watermarkTimer);
     clearInterval(forensicTimer);
     clearInterval(devToolsCheckTimer);
@@ -97,8 +74,6 @@ export function stopViewerSecurityTimers(): void {
         cancelAnimationFrame(focusRafId);
         focusRafId = null;
     }
-    document.getElementById('spotlight-overlay')?.classList.add('hidden');
-    document.getElementById('mobile-touch-shield')?.classList.add('hidden');
 }
 
 // ==================== QUÉT TIÊU ĐIỂM CỬA SỔ TỐC ĐỘ CAO 60FPS (BẮT SNIPPING TOOL OVERLAY) ====================
@@ -146,7 +121,6 @@ export function bakeWatermarkOnPdfCanvas(canvas: HTMLCanvasElement, user: Viewer
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Tăng mật độ lưới Watermark khắc trực tiếp để dù cắt 1 góc nhỏ bằng Snipping Tool cũng dính định danh
     const stepX = Math.max(220, Math.floor(w / 2.6));
     const stepY = Math.max(125, Math.floor(h / 6.2));
 
@@ -226,11 +200,9 @@ export function startDevToolsWatcher(): void {
 export function triggerBlackout(reason: string, severity: 'info' | 'warning' | 'critical' = 'critical'): void {
     const { docTitle, user } = getContextCallback();
     if (!docTitle) return;
-    lockMobileShieldImmediately();
     const shield = document.getElementById('blackout-shield');
     if (!shield || !shield.classList.contains('hidden')) return;
 
-    // Ẩn tức thì vùng tài liệu trong 0ms trước khi GPU kịp vẽ khung hình chụp
     const stage = document.getElementById('document-stage');
     if (stage) stage.style.visibility = 'hidden';
 
@@ -251,24 +223,6 @@ export function dismissBlackout(): void {
     lastFocusState = document.hasFocus();
 }
 
-export function toggleSpotlight(): void {
-    const { user } = getContextCallback();
-    if (!user.isAdminPreview) return;
-    spotlightActive = !spotlightActive;
-    document.getElementById('spotlight-overlay')?.classList.toggle('hidden', !spotlightActive);
-    updateSpotlightBtn();
-}
-
-function updateSpotlightBtn(): void {
-    const btn = document.getElementById('spotlight-btn');
-    if (!btn) return;
-    btn.className = spotlightActive
-        ? 'px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition'
-        : 'px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 transition';
-    btn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-600"></i><span class="hidden lg:inline">Rèm PC: ${spotlightActive ? 'BẬT' : 'TẮT'}</span>`;
-    refreshIcons();
-}
-
 export function toggleStrictFocus(): void {
     const { user } = getContextCallback();
     if (!user.isAdminPreview) return;
@@ -284,73 +238,6 @@ export function updateStrictFocusBtn(): void {
         : 'px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition';
     btn.innerHTML = `<i data-lucide="video-off" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Chống quay: ${strictFocusActive ? 'BẬT' : 'TẮT'}</span>`;
     refreshIcons();
-}
-
-export function setMobileShieldPeek(clientY: number): void {
-    const shield = document.getElementById('mobile-touch-shield');
-    const hint = document.getElementById('mobile-shield-hint');
-    if (!shield || !mobileShieldActive) return;
-    isTouchHolding = true;
-    const rect = shield.getBoundingClientRect();
-    const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    shield.style.setProperty('--touch-y', `${relY}px`);
-    shield.classList.remove('mobile-shield-locked');
-    shield.classList.add('mobile-shield-peeking');
-    if (hint) hint.classList.add('hidden');
-}
-
-export function lockMobileShieldImmediately(): void {
-    isTouchHolding = false;
-    const shield = document.getElementById('mobile-touch-shield');
-    const hint = document.getElementById('mobile-shield-hint');
-    if (!shield || !mobileShieldActive) return;
-    shield.classList.remove('mobile-shield-peeking');
-    shield.classList.add('mobile-shield-locked');
-    if (hint) hint.classList.remove('hidden');
-}
-
-export function toggleMobileShield(): void {
-    const { user } = getContextCallback();
-    if (IS_TOUCH_DEVICE && !user.isAdminPreview && isLayerOn('mobileShield')) {
-        showToast('Chế độ chống chụp di động đang được Quản trị viên khóa bắt buộc!', 'warning');
-        return;
-    }
-    mobileShieldActive = !mobileShieldActive;
-    isTouchHolding = false;
-    updateMobileShieldUI();
-    showToast(
-        mobileShieldActive
-            ? 'Đã BẬT Rèm chống chụp di động (Chạm giữ để đọc)'
-            : 'Đã TẮT Rèm chống chụp di động',
-        mobileShieldActive ? 'success' : 'info'
-    );
-}
-
-export function updateMobileShieldUI(): void {
-    const shield = document.getElementById('mobile-touch-shield');
-    const hint = document.getElementById('mobile-shield-hint');
-    const btn = document.getElementById('mobile-shield-btn');
-    const { user } = getContextCallback();
-
-    if (shield) {
-        if (mobileShieldActive) {
-            shield.classList.remove('hidden', 'mobile-shield-peeking');
-            shield.classList.add('mobile-shield-locked');
-            hint?.classList.remove('hidden');
-        } else {
-            shield.classList.add('hidden');
-            shield.classList.remove('mobile-shield-peeking', 'mobile-shield-locked');
-        }
-    }
-
-    if (btn) {
-        const lockedForClient = IS_TOUCH_DEVICE && !user.isAdminPreview && isLayerOn('mobileShield');
-        btn.className = mobileShieldActive
-            ? 'px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-300 text-xs font-semibold flex items-center gap-1.5 transition'
-            : 'px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition';
-        btn.innerHTML = `<i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Rèm Mobile: ${mobileShieldActive ? (lockedForClient ? 'KHÓA' : 'BẬT') : 'TẮT'}</span>`;
-        refreshIcons();
-    }
 }
 
 export function bindGlobalSecurityListeners(
@@ -370,7 +257,7 @@ export function bindGlobalSecurityListeners(
         nativePrint.call(window);
     };
 
-    // 2. Chặn tuyệt đối API quay/chia sẻ màn hình WebRTC (getDisplayMedia) trên PC & Laptop
+    // 2. Chặn tuyệt đối API quay/chia sẻ màn hình WebRTC (getDisplayMedia)
     if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
         navigator.mediaDevices.getDisplayMedia = async function () {
             const { docTitle } = getContextCallback();
@@ -382,37 +269,27 @@ export function bindGlobalSecurityListeners(
         };
     }
 
-    // 3. Cập nhật tọa độ khe đọc Rèm Spotlight theo con trỏ chuột trên PC/Laptop
-    document.addEventListener('mousemove', (e) => {
-        if (!spotlightActive) return;
-        const ov = document.getElementById('spotlight-overlay');
-        if (ov) {
-            ov.style.setProperty('--mouse-x', `${e.clientX}px`);
-            ov.style.setProperty('--mouse-y', `${e.clientY}px`);
-        }
-    });
-
-    // 4. Bắt mất tiêu điểm & chuyển tab
+    // 3. Bắt mất tiêu điểm & chuyển tab
     window.addEventListener('blur', () => {
         if (isLayerOn('antiScreenshot') && !isNativeProtectedDesktop()) {
-            triggerBlackout('Phát hiện mất tiêu điểm cửa sổ (Nghi vấn bật công cụ chụp/cắt màn hình PC).');
+            triggerBlackout('Phát hiện mất tiêu điểm cửa sổ (Nghi vấn bật công cụ chụp/cắt màn hình).');
         }
     });
 
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && isLayerOn('antiScreenshot')) {
-            triggerBlackout('Phát hiện chuyển tab hoặc thu nhỏ cửa sổ khi đang xem tài liệu mật.');
+        if (document.hidden && (isLayerOn('antiScreenshot') || isLayerOn('mobileShield'))) {
+            triggerBlackout('Phát hiện chuyển tab hoặc rời ứng dụng khi đang xem tài liệu mật.');
         }
     });
 
     document.addEventListener('mouseleave', () => {
         const { docTitle } = getContextCallback();
         if (docTitle && strictFocusActive && isLayerOn('antiRecording') && !isNativeProtectedDesktop()) {
-            triggerBlackout('Strict Focus Lock: Con trỏ chuột rời khỏi vùng xem tài liệu (nghi vấn bấm thanh công cụ chụp màn hình).', 'warning');
+            triggerBlackout('Strict Focus Lock: Con trỏ chuột rời khỏi vùng xem tài liệu.', 'warning');
         }
     });
 
-    // 5. Chặn Copy / Cut / Bôi đen + Xóa clipboard nếu nhấn PrintScreen
+    // 4. Chặn Copy / Cut / Bôi đen
     ['copy', 'cut', 'selectstart'].forEach(evt => {
         document.addEventListener(evt, (e) => {
             const { docTitle, user } = getContextCallback();
@@ -426,11 +303,7 @@ export function bindGlobalSecurityListeners(
         });
     });
 
-    // 6. Khóa 0ms các tổ hợp phím cắt màn hình PC/Laptop:
-    // - Windows Snipping Tool: Phím Meta/Windows (Win + Shift + S), Win + PrtScn, Win + G (Xbox Game Bar)
-    // - Zalo / DingTalk / WeChat Screenshot: Ctrl + Alt + A, Alt + A
-    // - macOS Screenshot: Cmd + Shift + 3 / 4 / 5 / 6
-    // - Lightshot / Greenshot / ShareX: PrintScreen, Alt + PrintScreen, Shift + PrintScreen
+    // 5. Khóa 0ms các tổ hợp phím cắt màn hình PC/Laptop (Win+Shift+S, Zalo Ctrl+Alt+A, macOS Cmd+Shift+3/4/5, PrintScreen)
     document.addEventListener('keydown', (e) => {
         const { docTitle, user } = getContextCallback();
         if (!docTitle) return;
@@ -438,7 +311,6 @@ export function bindGlobalSecurityListeners(
         const activeId = document.activeElement?.id || '';
 
         if (isLayerOn('antiScreenshot') && !isNativeProtectedDesktop()) {
-            // Pre-Blackout 0ms ngay khi chạm phím Windows / OS / Meta (trước khi bấm tiếp Shift + S)
             if (e.key === 'Meta' || e.key === 'OS') {
                 const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
                 if (!isMac || e.shiftKey) {
@@ -448,7 +320,6 @@ export function bindGlobalSecurityListeners(
                 }
             }
 
-            // Chặn tổ hợp cắt màn hình của Zalo PC (Ctrl + Alt + A / Ctrl + Shift + S / Ctrl + Shift + X)
             if ((e.ctrlKey && e.altKey) || (e.altKey && key === 'a') || (e.ctrlKey && e.shiftKey && ['s', 'x', '3', '4', '5'].includes(key))) {
                 e.preventDefault();
                 triggerBlackout(`Phát hiện tổ hợp phím tắt cắt vùng màn hình (${e.ctrlKey ? 'Ctrl+' : ''}${e.altKey ? 'Alt+' : ''}${e.shiftKey ? 'Shift+' : ''}${key.toUpperCase()}).`, 'critical');
@@ -490,7 +361,6 @@ export function bindGlobalSecurityListeners(
         }
     }, true);
 
-    // Bắt thêm sự kiện keyup của PrintScreen (một số trình duyệt Windows chỉ bắn PrintScreen ở keyup)
     document.addEventListener('keyup', (e) => {
         const { docTitle } = getContextCallback();
         if (!docTitle || !isLayerOn('antiScreenshot')) return;

@@ -69,54 +69,6 @@ body {
     user-select: none;
 }
 
-/* Lớp 7: Rèm bảo mật Spotlight View trên PC/Laptop (Khe đọc ngang rộng dễ đọc dòng chữ, che đen toàn bộ phần trên & dưới trang chống chụp cắt màn hình) */
-#spotlight-overlay {
-    position: fixed;
-    top: 56px;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 45;
-    background: radial-gradient(
-        ellipse 460px 135px at var(--mouse-x, 50%) calc(var(--mouse-y, 50%) - 56px),
-        transparent 0%,
-        rgba(2, 6, 23, 0.08) 55%,
-        rgba(2, 6, 23, 0.97) 100%
-    );
-}
-
-/* Lớp 10: Rèm cảm ứng chống chụp màn hình di động */
-#mobile-touch-shield {
-    position: fixed;
-    top: 56px;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 46;
-    transition: none;
-}
-
-#mobile-touch-shield.mobile-shield-locked {
-    background: rgba(2, 6, 23, 0.985);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-}
-
-#mobile-touch-shield.mobile-shield-peeking {
-    background: linear-gradient(
-        to bottom,
-        rgba(2, 6, 23, 0.98) 0%,
-        rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) - 105px),
-        rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) - 65px),
-        rgba(2, 6, 23, 0.0) var(--touch-y, 50%),
-        rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) + 65px),
-        rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) + 105px),
-        rgba(2, 6, 23, 0.98) 100%
-    );
-}
-
 .docx-content h1 { font-size: 1.6em; font-weight: 800; margin-bottom: 0.75em; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5em; }
 .docx-content h2 { font-size: 1.2em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.6em; color: #312e81; }
 .docx-content p { margin-bottom: 0.85em; }

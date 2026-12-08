@@ -7,11 +7,7 @@ import {
 import {
     bakeWatermarkOnPdfCanvas,
     isLayerOn,
-    isTouchHolding,
-    lockMobileShieldImmediately,
-    mobileShieldActive,
     resetViewerSecurityModes,
-    setMobileShieldPeek,
     startDevToolsWatcher,
     startDynamicWatermark,
     startForensicFloater,
@@ -937,28 +933,19 @@ export function bindViewerTouchAndScrollListeners(): void {
 
     scrollAreaEl.addEventListener('touchstart', (e: TouchEvent) => {
         if (!currentViewingDoc) return;
-        if (e.touches.length >= 3) {
-            lockMobileShieldImmediately();
+        if (e.touches.length >= 3 && isLayerOn('mobileShield')) {
             triggerBlackout('Phát hiện cử chỉ 3 ngón tay chụp màn hình di động.', 'critical');
             return;
         }
         if (e.touches.length === 2) {
             pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
             pinchStartZoom = currentZoom;
-            if (mobileShieldActive) {
-                setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
-            }
-            return;
-        }
-        if (mobileShieldActive && e.touches.length === 1) {
-            setMobileShieldPeek(e.touches[0].clientY);
         }
     }, { passive: true });
 
     scrollAreaEl.addEventListener('touchmove', (e: TouchEvent) => {
         if (!currentViewingDoc) return;
-        if (e.touches.length >= 3) {
-            lockMobileShieldImmediately();
+        if (e.touches.length >= 3 && isLayerOn('mobileShield')) {
             triggerBlackout('Phát hiện cử chỉ vuốt 3 ngón chụp màn hình di động.', 'critical');
             return;
         }
@@ -966,13 +953,6 @@ export function bindViewerTouchAndScrollListeners(): void {
             e.preventDefault();
             const dist = getTouchDistance(e.touches[0], e.touches[1]);
             setZoomLevel(pinchStartZoom * (dist / pinchStartDist), false);
-            if (mobileShieldActive) {
-                setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
-            }
-            return;
-        }
-        if (mobileShieldActive && e.touches.length === 1) {
-            setMobileShieldPeek(e.touches[0].clientY);
         }
     }, { passive: false });
 
@@ -980,10 +960,6 @@ export function bindViewerTouchAndScrollListeners(): void {
         scrollAreaEl.addEventListener(evtName, (e: any) => {
             if (!e.touches || e.touches.length < 2) {
                 pinchStartDist = 0;
-            }
-            if (!mobileShieldActive) return;
-            if (!e.touches || e.touches.length === 0) {
-                lockMobileShieldImmediately();
             }
         }, { passive: true });
     });
@@ -995,18 +971,4 @@ export function bindViewerTouchAndScrollListeners(): void {
             changeZoom(e.deltaY < 0 ? 0.12 : -0.12);
         }
     }, { passive: false });
-
-    scrollAreaEl.addEventListener('mousedown', (e: MouseEvent) => {
-        if (!mobileShieldActive || !currentViewingDoc) return;
-        setMobileShieldPeek(e.clientY);
-    });
-    scrollAreaEl.addEventListener('mousemove', (e: MouseEvent) => {
-        if (!mobileShieldActive || !isTouchHolding || !currentViewingDoc) return;
-        setMobileShieldPeek(e.clientY);
-    });
-    ['mouseup', 'mouseleave'].forEach(evtName => {
-        window.addEventListener(evtName, () => {
-            if (mobileShieldActive && isTouchHolding) lockMobileShieldImmediately();
-        });
-    });
 }
