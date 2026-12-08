@@ -104,7 +104,7 @@ function startHighFreqFocusScanner(): void {
     focusRafId = requestAnimationFrame(loop);
 }
 
-// ==================== KHẮC WATERMARK DÀY ĐẶC LÊN PIXEL CANVAS PDF ====================
+// ==================== KHẮC WATERMARK TRONG SUỐT CAO (KHÔNG LÀM MỜ CON SỐ TRÊN HÌNH VẼ KỸ THUẬT) ====================
 export function bakeWatermarkOnPdfCanvas(canvas: HTMLCanvasElement, user: ViewerUserSession, pageNum?: number): void {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -115,40 +115,49 @@ export function bakeWatermarkOnPdfCanvas(canvas: HTMLCanvasElement, user: Viewer
     const pageTag = pageNum ? `TRANG ${pageNum} • ` : '';
     const metaTxt = `${pageTag}${CLIENT_DEVICE_ID} • ${user.quotaLabel || 'CHỈ XEM'} • ${nowStr}`;
 
+    // Tự động co giãn kích thước chữ Watermark theo độ phân giải thực (2.5x - 4x) để nét mảnh, gọn và không đè nhòe số bản vẽ
+    const ratio = Math.max(1, Math.min(3.5, Math.min(w, h) / 780));
+    const mainFontPx = Math.round(12 * ratio);
+    const subFontPx = Math.round(9.5 * ratio);
+    const lineOffset = Math.round(8 * ratio);
+
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.rotate(-28 * Math.PI / 180);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const stepX = Math.max(220, Math.floor(w / 2.6));
-    const stepY = Math.max(125, Math.floor(h / 6.2));
+    // Giãn khoảng cách hợp lý và hạ độ đục xuống 0.11 để các con số kích thước nhỏ trên bản vẽ xây dựng hiển thị rõ 100%
+    const stepX = Math.max(Math.round(310 * ratio), Math.floor(w / 2.1));
+    const stepY = Math.max(Math.round(185 * ratio), Math.floor(h / 4.6));
 
     for (let y = -h; y <= h; y += stepY) {
         for (let x = -w; x <= w; x += stepX) {
-            ctx.font = '700 14px Inter, system-ui, sans-serif';
-            ctx.fillStyle = 'rgba(190, 18, 60, 0.25)';
-            ctx.fillText(emailTxt, x, y - 9);
+            ctx.font = `600 ${mainFontPx}px Inter, system-ui, sans-serif`;
+            ctx.fillStyle = 'rgba(190, 18, 60, 0.11)';
+            ctx.fillText(emailTxt, x, y - lineOffset);
 
-            ctx.font = '600 11px ui-monospace, SFMono-Regular, monospace';
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.23)';
-            ctx.fillText(metaTxt, x, y + 9);
+            ctx.font = `500 ${subFontPx}px ui-monospace, SFMono-Regular, monospace`;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+            ctx.fillText(metaTxt, x, y + lineOffset);
         }
     }
     ctx.restore();
 
-    // Thanh truy vết Forensic khắc cứng ở mép trên & dưới từng trang PDF
+    // Thanh truy vết Forensic sắc nét ở sát mép lề trên & dưới (không chạm vào vùng hình vẽ trung tâm)
+    const barH = Math.round(20 * ratio);
+    const barFontPx = Math.round(9.5 * ratio);
     ctx.save();
-    ctx.fillStyle = 'rgba(190, 18, 60, 0.12)';
-    ctx.fillRect(0, 0, w, 26);
-    ctx.fillRect(0, h - 26, w, 26);
-    ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillStyle = 'rgba(159, 18, 57, 0.90)';
+    ctx.fillStyle = 'rgba(190, 18, 60, 0.08)';
+    ctx.fillRect(0, 0, w, barH);
+    ctx.fillRect(0, h - barH, w, barH);
+    ctx.font = `700 ${barFontPx}px ui-monospace, SFMono-Regular, monospace`;
+    ctx.fillStyle = 'rgba(159, 18, 57, 0.82)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const bannerTxt = `CHỈ XEM • ${emailTxt} • ${CLIENT_DEVICE_ID} • ${user.sessionId} • ${nowStr}`;
-    ctx.fillText(bannerTxt, w / 2, 13, w - 16);
-    ctx.fillText(bannerTxt, w / 2, h - 13, w - 16);
+    ctx.fillText(bannerTxt, w / 2, barH / 2, w - 20);
+    ctx.fillText(bannerTxt, w / 2, h - barH / 2, w - 20);
     ctx.restore();
 }
 

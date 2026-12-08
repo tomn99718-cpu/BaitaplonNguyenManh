@@ -170,7 +170,10 @@ export async function launchSecureViewer(
             const loadingTask = pdfjsLib.getDocument({
                 url: pdfSourceUrl,
                 disableAutoFetch: true,
-                disableStream: false
+                disableStream: false,
+                cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+                cMapPacked: true,
+                standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
             });
             pdfDocInstance = await loadingTask.promise;
             totalPdfPages = pdfDocInstance.numPages;
@@ -191,11 +194,10 @@ export async function launchSecureViewer(
             pdfBaseWidth = baseVp.width;
             pdfBaseHeight = baseVp.height;
 
+            // Mặc định hiển thị rộng rãi, rõ từng con số trên bản vẽ ngay khi mở (tự động Fit-to-Width lên tới 135% trên PC)
             const scrollArea = document.getElementById('viewer-scroll-area');
-            const availW = Math.max(260, (scrollArea?.clientWidth || 800) - 36);
-            currentZoom = pdfBaseWidth > availW
-                ? Math.max(0.5, Math.min(1.0, Math.floor((availW / pdfBaseWidth) * 100) / 100))
-                : 1.0;
+            const availW = Math.max(280, (scrollArea?.clientWidth || 960) - 44);
+            currentZoom = Math.max(0.65, Math.min(1.35, Math.round((availW / Math.max(pdfBaseWidth, 1)) * 100) / 100));
             updateZoomUI();
 
             // Tải mục lục (Outline) & khởi tạo thanh Thumbnail trang
@@ -357,6 +359,17 @@ function setupVirtualScrollSlots(): void {
     virtualWrap.querySelectorAll('.pdf-virtual-slot').forEach(el => virtualObserver?.observe(el));
 }
 
+// Tính toán hệ số Super-Sampling Ultra-HD (tối thiểu 2.6x DPI thực, trần 6400px) để các con số kích thước nhỏ & nét mảnh CAD/Biểu đồ luôn sắc như in vector
+function computeUltraSharpRenderScale(baseWidth: number, baseHeight: number, zoom: number): number {
+    const rawDpr = window.devicePixelRatio || 1;
+    // Trên màn hình Laptop/PC thường (DPR 1.0 - 1.25), nâng hệ số lấy mẫu lên tối thiểu 2.4x để khử răng cưa số nhỏ
+    const superSampleFactor = Math.min(3.5, Math.max(2.4, rawDpr * 1.65));
+    const maxDim = Math.max(baseWidth, baseHeight, 1);
+    // Giới hạn an toàn bộ nhớ GPU mỗi trang (6400px chiều dài nhất ~ chuẩn in 600 DPI cho khổ A4/A3)
+    const maxSafeScale = 6400 / maxDim;
+    return Math.min(Math.max(2.5, zoom * superSampleFactor), maxSafeScale);
+}
+
 async function renderVirtualSlotCanvas(pageNum: number, slot: HTMLElement): Promise<void> {
     if (!pdfDocInstance || renderedVirtualPages.has(pageNum)) return;
     renderedVirtualPages.add(pageNum);
@@ -364,10 +377,7 @@ async function renderVirtualSlotCanvas(pageNum: number, slot: HTMLElement): Prom
     try {
         const page = await pdfDocInstance.getPage(pageNum);
         const baseVp = page.getViewport({ scale: 1.0 });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const maxDim = Math.max(baseVp.width, baseVp.height, 1);
-        const maxSafeScale = 3200 / maxDim;
-        const renderScale = Math.min(Math.max(1.4, currentZoom * dpr), maxSafeScale);
+        const renderScale = computeUltraSharpRenderScale(baseVp.width, baseVp.height, currentZoom);
         const viewport = page.getViewport({ scale: renderScale });
 
         const cssW = Math.round(baseVp.width * currentZoom);
@@ -377,13 +387,23 @@ async function renderVirtualSlotCanvas(pageNum: number, slot: HTMLElement): Prom
 
         const canvas = document.createElement('canvas');
         canvas.className = 'block';
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
         canvas.style.width = `${cssW}px`;
         canvas.style.height = `${cssH}px`;
 
-        const ctx = canvas.getContext('2d');
-        const task = page.render({ canvasContext: ctx, viewport });
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        }
+        const task = page.render({
+            canvasContext: ctx,
+            viewport,
+            intent: 'display'
+        });
         virtualRenderTasks.set(pageNum, task);
         await task.promise;
         virtualRenderTasks.delete(pageNum);
@@ -409,7 +429,8 @@ async function renderVirtualSlotCanvas(pageNum: number, slot: HTMLElement): Prom
 }
 
 function evictFarVirtualCanvas(pageNum: number, slot: HTMLElement): void {
-    if (Math.abs(pageNum - currentPdfPage) <= 4) return;
+    // Giữ 3 trang lân cận độ phân giải Ultra-HD, tự động giải phóng các trang xa hơn để RAM luôn nhẹ
+    if (Math.abs(pageNum - currentPdfPage) <= 3) return;
     const runningTask = virtualRenderTasks.get(pageNum);
     if (runningTask) {
         try { runningTask.cancel(); } catch (_) {}
@@ -514,21 +535,28 @@ export async function renderSinglePdfPage(pageNum: number): Promise<void> {
     pdfBaseWidth = baseViewport.width;
     pdfBaseHeight = baseViewport.height;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const maxDim = Math.max(pdfBaseWidth, pdfBaseHeight, 1);
-    const maxSafeScale = 3600 / maxDim;
-    const renderScale = Math.min(Math.max(1.5, currentZoom * dpr), maxSafeScale);
-
+    const renderScale = computeUltraSharpRenderScale(pdfBaseWidth, pdfBaseHeight, currentZoom);
     const viewport = page.getViewport({ scale: renderScale });
     const canvas = document.getElementById('pdf-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    canvas.height = Math.floor(viewport.height);
+    canvas.width = Math.floor(viewport.width);
     canvas.style.width = `${Math.round(pdfBaseWidth * currentZoom)}px`;
     canvas.style.height = `${Math.round(pdfBaseHeight * currentZoom)}px`;
 
-    activeSingleRenderTask = page.render({ canvasContext: ctx, viewport });
+    if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+    }
+
+    activeSingleRenderTask = page.render({
+        canvasContext: ctx,
+        viewport,
+        intent: 'display'
+    });
     try {
         await activeSingleRenderTask.promise;
         if (isLayerOn('watermark')) {
@@ -753,7 +781,7 @@ export function updateZoomUI(): void {
     if (topEl) topEl.textContent = pctStr;
     if (panelEl) panelEl.textContent = pctStr;
     if (miniEl) miniEl.textContent = pctStr;
-    if (sliderEl) sliderEl.value = String(Math.min(300, Math.max(50, pct)));
+    if (sliderEl) sliderEl.value = String(Math.min(400, Math.max(50, pct)));
 
     document.querySelectorAll('.zoom-preset-btn').forEach(btn => {
         const val = parseFloat(btn.getAttribute('data-zoom') || '1');
@@ -772,7 +800,7 @@ function applyDocxZoomStyles(): void {
 }
 
 export function setZoomLevel(targetZoom: number, rerenderNow = false): void {
-    const clamped = Math.min(3.0, Math.max(0.5, Math.round(targetZoom * 100) / 100));
+    const clamped = Math.min(4.0, Math.max(0.5, Math.round(targetZoom * 100) / 100));
     currentZoom = clamped;
     updateZoomUI();
 
@@ -795,12 +823,26 @@ export function setZoomLevel(targetZoom: number, rerenderNow = false): void {
             });
             clearTimeout(zoomRenderTimer);
             const rerenderVisibleVirtual = () => {
-                const activePageSnap = currentPdfPage;
+                const scrollArea = document.getElementById('viewer-scroll-area');
+                const areaRect = scrollArea?.getBoundingClientRect();
+                // Hủy các tác vụ vẽ cũ đang chạy dở ở độ phân giải cũ
+                virtualRenderTasks.forEach(task => {
+                    try { task.cancel(); } catch (_) {}
+                });
+                virtualRenderTasks.clear();
                 renderedVirtualPages.clear();
+
                 document.querySelectorAll('.pdf-virtual-slot').forEach(el => {
                     const slot = el as HTMLElement;
                     const p = parseInt(slot.dataset.page || '1', 10);
-                    if (Math.abs(p - activePageSnap) <= 2) {
+                    let isNearViewport = Math.abs(p - currentPdfPage) <= 2;
+                    if (areaRect) {
+                        const r = slot.getBoundingClientRect();
+                        if (r.bottom >= areaRect.top - 900 && r.top <= areaRect.bottom + 900) {
+                            isNearViewport = true;
+                        }
+                    }
+                    if (isNearViewport) {
                         renderVirtualSlotCanvas(p, slot);
                     }
                 });
@@ -808,7 +850,7 @@ export function setZoomLevel(targetZoom: number, rerenderNow = false): void {
             if (rerenderNow) {
                 rerenderVisibleVirtual();
             } else {
-                zoomRenderTimer = setTimeout(rerenderVisibleVirtual, 180);
+                zoomRenderTimer = setTimeout(rerenderVisibleVirtual, 150);
             }
         } else {
             const canvas = document.getElementById('pdf-canvas') as HTMLCanvasElement | null;

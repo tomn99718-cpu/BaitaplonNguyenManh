@@ -869,12 +869,13 @@ notify pgrst, 'reload schema';</pre>
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <div class="flex-1 flex flex-col gap-1">
-                        <input type="range" id="zoom-range-slider" min="50" max="300" step="5" value="100" oninput="handleZoomSliderInput(this.value)" onchange="handleZoomSliderCommit(this.value)" class="w-full cursor-pointer">
+                        <input type="range" id="zoom-range-slider" min="50" max="400" step="5" value="100" oninput="handleZoomSliderInput(this.value)" onchange="handleZoomSliderCommit(this.value)" class="w-full cursor-pointer">
                         <div class="flex justify-between text-[10px] font-mono text-slate-400 px-0.5">
                             <span>50%</span>
                             <span>100%</span>
                             <span>200%</span>
                             <span>300%</span>
+                            <span>400%</span>
                         </div>
                     </div>
                     <button type="button" onclick="changeZoom(0.2)" title="Phóng to (+)" class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-md shadow-indigo-600/25 flex items-center justify-center shrink-0 transition">
@@ -891,6 +892,7 @@ notify pgrst, 'reload schema';</pre>
                     <button type="button" data-zoom="2" onclick="setZoomLevel(2.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">200%</button>
                     <button type="button" data-zoom="2.5" onclick="setZoomLevel(2.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">250%</button>
                     <button type="button" data-zoom="3" onclick="setZoomLevel(3.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">300%</button>
+                    <button type="button" data-zoom="4" onclick="setZoomLevel(4.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">400%</button>
                 </div>
             </div>
 

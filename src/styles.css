@@ -43,13 +43,28 @@ body {
     align-items: center;
     justify-content: center;
     transform: rotate(-28deg);
-    color: rgba(190, 18, 60, 0.18);
+    color: rgba(190, 18, 60, 0.10);
     font-weight: 700;
-    font-size: 12px;
+    font-size: 11px;
     text-align: center;
     line-height: 1.35;
     white-space: nowrap;
     user-select: none;
+}
+
+/* Tối ưu độ sắc nét tối đa cho bản vẽ kỹ thuật CAD / Biểu đồ / Số liệu nhỏ trên Canvas & Ảnh Word */
+#pdf-canvas,
+.pdf-virtual-slot canvas {
+    display: block;
+    image-rendering: -webkit-optimize-contrast;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+
+.docx-content img {
+    max-width: 100%;
+    height: auto;
+    image-rendering: -webkit-optimize-contrast;
 }
 
 /* Watermark Forensic di chuyển ngẫu nhiên */
