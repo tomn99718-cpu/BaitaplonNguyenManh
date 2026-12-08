@@ -1,0 +1,213 @@
+/* ==================== NGUYỄN MẠNH HUCESUPPORTER STYLES ==================== */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #ffffff;
+    color: #0f172a;
+}
+
+/* Chống bôi đen, sao chép, kéo thả */
+.protected-zone {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* Lớp 2: Chặn tuyệt đối lệnh In */
+@media print {
+    html, body {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+    }
+}
+
+/* Lớp 4: Lưới Watermark chéo toàn trang */
+.watermark-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 170px;
+    gap: 16px;
+    padding: 16px;
+}
+
+.watermark-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-28deg);
+    color: rgba(190, 18, 60, 0.18);
+    font-weight: 700;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.35;
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* Watermark Forensic di chuyển ngẫu nhiên */
+#forensic-floater {
+    position: fixed;
+    z-index: 42;
+    pointer-events: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(225, 29, 72, 0.12);
+    border: 1px dashed rgba(225, 29, 72, 0.45);
+    color: rgba(190, 18, 60, 0.85);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    transition: top 1.2s ease, left 1.2s ease;
+    user-select: none;
+}
+
+/* Lớp 7: Rèm bảo mật Spotlight View */
+#spotlight-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+    background: radial-gradient(
+        circle 145px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        transparent 0%,
+        rgba(2, 6, 23, 0.96) 100%
+    );
+}
+
+/* Lớp 10: Rèm cảm ứng chống chụp màn hình di động */
+#mobile-touch-shield {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 46;
+    transition: none;
+}
+
+#mobile-touch-shield.mobile-shield-locked {
+    background: rgba(2, 6, 23, 0.985);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+}
+
+#mobile-touch-shield.mobile-shield-peeking {
+    background: linear-gradient(
+        to bottom,
+        rgba(2, 6, 23, 0.98) 0%,
+        rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) - 105px),
+        rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) - 65px),
+        rgba(2, 6, 23, 0.0) var(--touch-y, 50%),
+        rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) + 65px),
+        rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) + 105px),
+        rgba(2, 6, 23, 0.98) 100%
+    );
+}
+
+.docx-content h1 { font-size: 1.6em; font-weight: 800; margin-bottom: 0.75em; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5em; }
+.docx-content h2 { font-size: 1.2em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.6em; color: #312e81; }
+.docx-content p { margin-bottom: 0.85em; }
+.docx-content ul { margin-left: 1.5em; margin-bottom: 1em; list-style-type: disc; }
+.docx-content table { width: 100%; border-collapse: collapse; margin: 1.25em 0; font-size: 0.9em; }
+.docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.6em 0.8em; text-align: left; }
+.docx-content th { background-color: #f8fafc; font-weight: 700; color: #0f172a; }
+
+/* Virtual Scroll Multi-page PDF Slots */
+.pdf-virtual-slot {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    margin: 0 auto 22px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow 0.2s ease;
+}
+
+.pdf-virtual-slot.active-reading-page {
+    border-color: #6366f1;
+    box-shadow: 0 12px 28px -5px rgba(79, 70, 229, 0.18);
+}
+
+.pdf-page-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    z-index: 25;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+/* Sidebar Thumbnail Card */
+.thumb-item-card {
+    cursor: pointer;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    padding: 6px;
+    transition: all 0.15s ease;
+}
+.thumb-item-card:hover {
+    background: #f1f5f9;
+}
+.thumb-item-card.thumb-active {
+    border-color: #4f46e5;
+    background: #eef2ff;
+}
+
+/* Thanh trượt Bảng điều khiển Zoom */
+#zoom-range-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+    outline: none;
+}
+#zoom-range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #4f46e5;
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+    transition: transform 0.15s ease;
+}
+#zoom-range-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+#zoom-range-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #4f46e5;
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+}
+
+/* Thanh cuộn tùy chỉnh nền sáng */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

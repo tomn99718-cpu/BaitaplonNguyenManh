@@ -1,0 +1,3389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nguyễn Mạnh HUCESUPPORTER</title>
+
+    <!-- Favicon Logo Đại học Xây dựng -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cpath d='M 14 14 L 986 14 L 986 755 A 231 231 0 0 1 755 986 L 14 986 Z' fill='%23ffffff' stroke='%230054a6' stroke-width='28'/%3E%3Ctext x='74' y='184' fill='%230054a6' font-family='Arial,Helvetica,sans-serif' font-size='108' font-weight='500' letter-spacing='12'%3EX%C3%82Y D%E1%BB%B0NG%3C/text%3E%3Ctext transform='translate(245 815) rotate(-90)' fill='%230054a6' font-family='Arial,Helvetica,sans-serif' font-size='114' font-weight='500' letter-spacing='14'%3E%C4%90%E1%BA%A0I H%E1%BB%8CC%3C/text%3E%3Cpath d='M 494 220 L 912 220 L 912 720 C 912 786 878 810 822 810 L 618 810 L 618 790 L 796 790 C 844 790 865 768 874 726 L 580 726 C 524 726 504 758 504 820 L 504 912 L 494 912 Z' fill='%230054a6'/%3E%3Crect x='286' y='720' width='214' height='12' fill='%230054a6'/%3E%3Cpolygon points='290,224 426,224 494,292 562,224 698,224 698,360 630,428 698,496 698,632 562,632 494,564 426,632 290,632 290,496 358,428 290,360' fill='%23ffffff' stroke='%230054a6' stroke-width='13' stroke-linejoin='miter'/%3E%3Cg stroke='%230054a6' stroke-width='13' stroke-linecap='square'%3E%3Cline x1='290' y1='224' x2='698' y2='632'/%3E%3Cline x1='698' y1='224' x2='290' y2='632'/%3E%3Cline x1='494' y1='292' x2='494' y2='564'/%3E%3Cline x1='358' y1='428' x2='630' y2='428'/%3E%3C/g%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Mammoth.js (DOCX -> HTML chỉ đọc) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <!-- Supabase JS v2 (Tùy chọn đồng bộ đám mây) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+
+        /* Chống bôi đen, sao chép, kéo thả */
+        .protected-zone {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Lớp 2: Chặn tuyệt đối lệnh In */
+        @media print {
+            html, body {
+                display: none !important;
+                visibility: hidden !important;
+                opacity: 0 !important;
+            }
+        }
+
+        /* Lớp 4: Lưới Watermark chéo toàn trang */
+        .watermark-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-auto-rows: 170px;
+            gap: 16px;
+            padding: 16px;
+        }
+
+        .watermark-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(-28deg);
+            color: rgba(190, 18, 60, 0.18);
+            font-weight: 700;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.35;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        /* Watermark Forensic di chuyển ngẫu nhiên */
+        #forensic-floater {
+            position: absolute;
+            z-index: 35;
+            pointer-events: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(225, 29, 72, 0.12);
+            border: 1px dashed rgba(225, 29, 72, 0.45);
+            color: rgba(190, 18, 60, 0.85);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            font-weight: 700;
+            transition: top 1.2s ease, left 1.2s ease;
+            user-select: none;
+        }
+
+        /* Lớp 7: Rèm bảo mật Spotlight View */
+        #spotlight-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+            background: radial-gradient(
+                circle 145px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                transparent 0%,
+                rgba(2, 6, 23, 0.96) 100%
+            );
+        }
+
+        /* Lớp 10: Rèm cảm ứng chống chụp màn hình di động */
+        #mobile-touch-shield {
+            position: fixed;
+            top: 56px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 46;
+            transition: none;
+        }
+
+        #mobile-touch-shield.mobile-shield-locked {
+            background: rgba(2, 6, 23, 0.985);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+
+        #mobile-touch-shield.mobile-shield-peeking {
+            background: linear-gradient(
+                to bottom,
+                rgba(2, 6, 23, 0.98) 0%,
+                rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) - 105px),
+                rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) - 65px),
+                rgba(2, 6, 23, 0.0) var(--touch-y, 50%),
+                rgba(2, 6, 23, 0.05) calc(var(--touch-y, 50%) + 65px),
+                rgba(2, 6, 23, 0.96) calc(var(--touch-y, 50%) + 105px),
+                rgba(2, 6, 23, 0.98) 100%
+            );
+        }
+
+        .docx-content h1 { font-size: 1.6em; font-weight: 800; margin-bottom: 0.75em; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5em; }
+        .docx-content h2 { font-size: 1.2em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.6em; color: #312e81; }
+        .docx-content p { margin-bottom: 0.85em; }
+        .docx-content ul { margin-left: 1.5em; margin-bottom: 1em; list-style-type: disc; }
+        .docx-content table { width: 100%; border-collapse: collapse; margin: 1.25em 0; font-size: 0.9em; }
+        .docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.6em 0.8em; text-align: left; }
+        .docx-content th { background-color: #f8fafc; font-weight: 700; color: #0f172a; }
+
+        /* Thanh trượt Bảng điều khiển Zoom */
+        #zoom-range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        #zoom-range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #4f46e5;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+            transition: transform 0.15s ease;
+        }
+        #zoom-range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        #zoom-range-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #4f46e5;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+        }
+
+        /* Thanh cuộn tùy chỉnh nền sáng */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
+
+    <!-- ==================== ĐỊNH NGHĨA SYMBOL LOGO ĐẠI HỌC XÂY DỰNG (DÙNG CHUNG TOÀN APP) ==================== -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+        <symbol id="huce-brand-logo" viewBox="0 0 1000 1000">
+            <!-- Khung ngoài bo góc dưới phải -->
+            <path d="M 14 14 L 986 14 L 986 755 A 231 231 0 0 1 755 986 L 14 986 Z" fill="#ffffff" stroke="#0054a6" stroke-width="28"/>
+            <!-- Chữ ngang XÂY DỰNG -->
+            <text x="74" y="184" fill="#0054a6" font-family="Inter, Arial, Helvetica, sans-serif" font-size="108" font-weight="500" letter-spacing="12">XÂY DỰNG</text>
+            <!-- Chữ dọc ĐẠI HỌC -->
+            <text transform="translate(245 815) rotate(-90)" fill="#0054a6" font-family="Inter, Arial, Helvetica, sans-serif" font-size="114" font-weight="500" letter-spacing="14">ĐẠI HỌC</text>
+            <!-- Khối bản vẽ cuộn xanh bên phải & trục đứng -->
+            <path d="M 494 220 L 912 220 L 912 720 C 912 786 878 810 822 810 L 618 810 L 618 790 L 796 790 C 844 790 865 768 874 726 L 580 726 C 524 726 504 758 504 820 L 504 912 L 494 912 Z" fill="#0054a6"/>
+            <!-- Nét ngang dưới trái -->
+            <rect x="286" y="720" width="214" height="12" fill="#0054a6"/>
+            <!-- Biểu tượng hoa 4 cánh hình học trung tâm -->
+            <polygon points="290,224 426,224 494,292 562,224 698,224 698,360 630,428 698,496 698,632 562,632 494,564 426,632 290,632 290,496 358,428 290,360" fill="#ffffff" stroke="#0054a6" stroke-width="13" stroke-linejoin="miter"/>
+            <g stroke="#0054a6" stroke-width="13" stroke-linecap="square">
+                <line x1="290" y1="224" x2="698" y2="632"/>
+                <line x1="698" y1="224" x2="290" y2="632"/>
+                <line x1="494" y1="292" x2="494" y2="564"/>
+                <line x1="358" y1="428" x2="630" y2="428"/>
+            </g>
+        </symbol>
+    </svg>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== LUỒNG 1: TRANG CỔNG MẶC ĐỊNH (ROOT URL) ==================== -->
+    <section id="view-portal" class="hidden min-h-screen flex-col items-center justify-center p-4 relative overflow-hidden bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-4">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Nguyễn Mạnh HUCESUPPORTER</h1>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Cổng truy cập tài liệu bảo mật chỉ xem. Vui lòng dán mã tài liệu hoặc liên kết chia sẻ bạn nhận được qua Gmail.
+                </p>
+            </div>
+
+            <form id="portal-open-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mã tài liệu hoặc Đường dẫn chia sẻ</label>
+                    <input type="text" id="portal-link-input" required placeholder="VD: sample-pdf-2026 hoặc https://.../?doc=..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none transition">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+                    <span>Mở cổng xác thực tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-7 pt-5 border-t border-slate-200 flex items-center justify-between text-xs">
+                <span class="text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Bảo vệ 10 lớp • Chỉ xem</span>
+                </span>
+                <button onclick="navigateToAdmin()" class="text-slate-600 hover:text-indigo-600 font-semibold transition flex items-center gap-1">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Đăng nhập Quản trị viên</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LUỒNG 2A: ĐĂNG NHẬP QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <section id="view-admin-login" class="hidden min-h-screen flex-col items-center justify-center p-4 relative bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-4">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900">Đăng nhập Quản trị viên</h2>
+                <p class="text-xs text-slate-500 mt-1">Xác thực bằng mã băm SHA-256 để quản lý kho tài liệu bảo mật.</p>
+            </div>
+
+            <form id="admin-login-form" class="space-y-4" autocomplete="off">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Quản trị viên</label>
+                    <input type="email" id="admin-login-email" required placeholder="Nhập email quản trị..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
+                    <input type="password" id="admin-login-password" required placeholder="Nhập mật khẩu..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="admin-login-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 font-medium">
+                    Email hoặc mật khẩu quản trị viên không chính xác.
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập hệ thống</span>
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <button onclick="navigateToPortal()" class="text-xs text-slate-500 hover:text-slate-900 transition flex items-center justify-center gap-1 mx-auto">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Quay lại Cổng khách hàng</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LUỒNG 2B: BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <div id="view-admin-dashboard" class="hidden min-h-screen flex-col bg-white">
+        <!-- Header Admin -->
+        <header class="bg-white/95 border-b border-slate-200 sticky top-0 z-30 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-white p-0.5 shadow-sm border border-slate-200 flex items-center justify-center shrink-0">
+                        <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-extrabold text-lg tracking-tight text-slate-900">Nguyễn Mạnh HUCESUPPORTER</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
+                                Admin Console
+                            </span>
+                            <span id="cloud-status-pill" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 rounded-full">
+                                Local IndexedDB
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">Quản trị tệp PDF & Word >50MB • Phân quyền Gmail • 10 Lớp Bảo Mật</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3">
+                    <div class="text-left sm:text-right">
+                        <div id="admin-header-email" class="text-xs font-bold text-slate-900">hucesupporter@gmail.com</div>
+                        <div class="text-[11px] text-emerald-600 font-mono">Quản trị viên đã xác thực</div>
+                    </div>
+                    <button onclick="syncFromSupabase(true)" id="btn-sync-cloud" title="Đồng bộ dữ liệu mới nhất từ Supabase" class="px-3 py-2.5 bg-white hover:bg-slate-50 text-sky-700 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Đồng bộ Cloud</span>
+                    </button>
+                    <button onclick="openUploadModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center gap-2 shrink-0">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>Tải lên (>50MB)</span>
+                    </button>
+                    <button onclick="logoutAdmin()" title="Đăng xuất Quản trị viên" class="p-2.5 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Storage Quota Monitor -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="hard-drive" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span id="storage-quota-text" class="font-semibold text-slate-700 truncate">Đang tính toán dung lượng IndexedDB...</span>
+                                <span id="storage-quota-pct" class="font-mono text-[11px] text-emerald-600 font-semibold ml-2">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="storage-quota-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 1%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="cleanupUnusedFiles()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-500"></i>
+                        <span>Dọn tệp thừa</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung Admin 4 Tab -->
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+            <div class="flex items-center gap-2 border-b border-slate-200 mb-6 overflow-x-auto">
+                <button onclick="switchAdminTab('docs')" id="tab-docs" class="px-4 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="folder-lock" class="w-4 h-4"></i>
+                    <span>Kho tài liệu & Chia sẻ</span>
+                    <span id="doc-count-badge" class="px-2 py-0.5 text-xs bg-indigo-50 text-indigo-700 rounded-full">0</span>
+                </button>
+                <button onclick="switchAdminTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Điều khiển 10 Lớp Bảo Mật</span>
+                    <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 rounded-full">10/10 BẬT</span>
+                </button>
+                <button onclick="switchAdminTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                    <span>Nhật ký bảo mật</span>
+                    <span id="alert-count-badge" class="px-2 py-0.5 text-xs bg-rose-50 text-rose-700 rounded-full hidden">0</span>
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-settings" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+                    <span>Đám mây (Supabase) & Cài đặt Admin</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: KHO TÀI LIỆU -->
+            <div id="admin-tab-docs">
+                <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                <div id="empty-docs" class="hidden text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                    <i data-lucide="folder-open" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+                    <p class="text-slate-500 font-semibold">Chưa có tài liệu nào trong kho</p>
+                </div>
+            </div>
+
+            <!-- TAB 2: 10 LỚP BẢO MẬT -->
+            <div id="admin-tab-security" class="hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="shield" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Bảng điều khiển 10 lớp bảo mật thực tế (PC & Di động)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Bật/tắt từng lớp bảo vệ. Mọi thay đổi áp dụng ngay lập tức cho trình xem khách hàng.</p>
+                        </div>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-4" id="security-layers-grid"></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: NHẬT KÝ BẢO MẬT -->
+            <div id="admin-tab-logs" class="hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm">Nhật ký giám sát bảo mật (Audit Log)</h3>
+                            <p class="text-xs text-slate-500">Theo dõi lượt mở, vi phạm chụp/quay màn hình, hết lượt xem, sai thiết bị và đăng nhập.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1">
+                                <button onclick="setLogFilter('all')" id="log-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tất cả</button>
+                                <button onclick="setLogFilter('info')" id="log-filter-info" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Thông tin</button>
+                                <button onclick="setLogFilter('warning')" id="log-filter-warning" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100">Cảnh báo</button>
+                                <button onclick="setLogFilter('critical')" id="log-filter-critical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Vi phạm</button>
+                            </div>
+                            <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+                            <button onclick="exportLogsCSV()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-emerald-700 text-xs font-bold border border-slate-200 flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
+                            </button>
+                            <button onclick="exportLogsJSON()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-indigo-700 text-xs font-bold border border-slate-200 flex items-center gap-1">
+                                <i data-lucide="file-json" class="w-3.5 h-3.5"></i><span>JSON</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-semibold">Thời gian</th>
+                                    <th class="py-3 px-4 font-semibold">Email & Thiết bị</th>
+                                    <th class="py-3 px-4 font-semibold">Tài liệu</th>
+                                    <th class="py-3 px-4 font-semibold">Mức độ</th>
+                                    <th class="py-3 px-4 font-semibold">Chi tiết sự kiện</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body" class="divide-y divide-slate-200 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: SUPABASE & CÀI ĐẶT ADMIN -->
+            <div id="admin-tab-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cấu hình Supabase -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Kết nối Đám mây (Supabase)</span>
+                            </h3>
+                            <span id="sb-conn-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Chưa kết nối</span>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Gắn Supabase để lưu tệp PDF nặng trên đám mây và đồng bộ quyền Gmail, giới hạn lượt xem thật giữa máy Admin và máy khách hàng.
+                        </p>
+                        <form id="supabase-config-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                                <input type="url" id="sb-url" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Anon Public Key</label>
+                                <input type="password" id="sb-anon-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tên Storage Bucket</label>
+                                <input type="text" id="sb-bucket" value="docshield-files" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Lưu & Đồng bộ</button>
+                                <button type="button" onclick="testSupabaseConnection()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition">Kiểm tra kết nối</button>
+                                <button type="button" onclick="exportConfiguredHtml()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
+                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                                    <span>Xuất index.html gắn sẵn Supabase</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Đổi tài khoản Admin -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i data-lucide="user-cog" class="w-5 h-5 text-indigo-600"></i>
+                            <span>Cài đặt tài khoản Quản trị viên</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Email hiện tại: <strong id="settings-current-email" class="text-emerald-600">hucesupporter@gmail.com</strong>. Mật khẩu mới được lưu dưới dạng mã băm <strong>SHA-256</strong> trong trình duyệt.
+                        </p>
+                        <form id="admin-account-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Quản trị viên mới</label>
+                                <input type="email" id="new-admin-email" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu hiện tại (để xác nhận)</label>
+                                <input type="password" id="current-admin-pass" required placeholder="Nhập mật khẩu hiện tại..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu mới (để trống nếu chỉ đổi Email)</label>
+                                <input type="password" id="new-admin-pass" placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                                Cập nhật tài khoản Admin (SHA-256)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Mã SQL khởi tạo bảng 1-chạm -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4 text-amber-600"></i>
+                                <span>Mã SQL khởi tạo Supabase 1-chạm</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Sao chép và chạy trong mục SQL Editor trên bảng điều khiển Supabase của bạn.</p>
+                        </div>
+                        <button onclick="copySupabaseSQL()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Sao chép SQL</span>
+                        </button>
+                    </div>
+                    <pre id="supabase-sql-code" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-[11px] font-mono text-slate-800 overflow-x-auto leading-relaxed">-- 1. Tạo bảng lưu metadata tài liệu & phân quyền Gmail
+create table if not exists public.docshield_docs (
+  id text primary key,
+  title text not null,
+  type text not null,
+  source text not null,
+  cloud_url text,
+  storage_path text,
+  size_label text,
+  permissions jsonb default '{}'::jsonb,
+  layers jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+
+-- Bổ sung cột nếu bạn đã tạo bảng từ phiên bản trước
+alter table public.docshield_docs add column if not exists storage_path text;
+alter table public.docshield_docs add column if not exists layers jsonb default '[]'::jsonb;
+
+-- 2. Tạo bảng nhật ký bảo mật
+create table if not exists public.docshield_logs (
+  id text primary key,
+  email text,
+  device_id text,
+  doc_title text,
+  severity text,
+  detail text,
+  created_at timestamptz default now()
+);
+
+-- 3. Cấp Policy RLS & quyền API cho ứng dụng web tĩnh (GitHub Pages)
+alter table public.docshield_docs enable row level security;
+drop policy if exists "DocShield Docs Full Access" on public.docshield_docs;
+create policy "DocShield Docs Full Access" on public.docshield_docs
+  for all to public using (true) with check (true);
+
+alter table public.docshield_logs enable row level security;
+drop policy if exists "DocShield Logs Full Access" on public.docshield_logs;
+create policy "DocShield Logs Full Access" on public.docshield_logs
+  for all to public using (true) with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant all privileges on table public.docshield_docs to anon, authenticated;
+grant all privileges on table public.docshield_logs to anon, authenticated;
+notify pgrst, 'reload schema';
+
+-- 4. Tạo Storage Bucket công khai cho tệp PDF/Word (miễn phí tới 50MB/tệp)
+insert into storage.buckets (id, name, public)
+values ('docshield-files', 'docshield-files', true)
+on conflict (id) do update set public = true;
+
+-- 5. Cấp quyền tải lên / xem / xóa tệp trong bucket docshield-files
+drop policy if exists "DocShield Public Read" on storage.objects;
+create policy "DocShield Public Read" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Upload" on storage.objects;
+create policy "DocShield Public Upload" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Update" on storage.objects;
+create policy "DocShield Public Update" on storage.objects
+  for update to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Delete" on storage.objects;
+create policy "DocShield Public Delete" on storage.objects
+  for delete to anon, authenticated using (bucket_id = 'docshield-files');</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== LUỒNG 3: CỔNG XÁC THỰC KHÁCH HÀNG (?doc=... hoặc ?share=...) ==================== -->
+    <section id="view-client-gate" class="hidden min-h-screen flex-col items-center justify-center p-4 relative bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-3">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <div class="text-[11px] font-extrabold text-[#0054a6] tracking-wide uppercase mb-1.5">Nguyễn Mạnh HUCESUPPORTER</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold uppercase tracking-wider mb-2">
+                    Tài liệu mật • Chỉ xem
+                </span>
+                <h2 id="client-gate-doc-title" class="text-lg font-extrabold text-slate-900 line-clamp-2">Đang tải thông tin tài liệu...</h2>
+                <p id="client-gate-doc-meta" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+
+            <form id="client-auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Địa chỉ Gmail được cấp quyền</label>
+                    <input type="email" id="client-auth-email" required placeholder="khachhang@gmail.com" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="client-pin-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mã PIN bảo mật (nếu có)</label>
+                    <input type="password" id="client-auth-pin" placeholder="Nhập mã PIN..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="client-auth-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 font-medium leading-relaxed"></div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Xác thực & Mở tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-200 text-[11px] text-slate-500 text-center">
+                Mỗi lượt mở sẽ được ghi nhận kèm Email, Mã thiết bị và Thời gian thực. Không cho phép tải về, in ấn hoặc chụp màn hình.
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODAL TẢI LÊN 2 CHẾ ĐỘ (>50MB & CLOUD URL) ==================== -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-up" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Thêm tài liệu bảo mật (>50MB)</span>
+                </h3>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="px-6 pt-4">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                    <button type="button" onclick="setUploadMode('local')" id="mode-btn-local" class="py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="hard-drive-upload" class="w-4 h-4"></i>
+                        <span>Tải từ máy (tới 500MB)</span>
+                    </button>
+                    <button type="button" onclick="setUploadMode('cloud')" id="mode-btn-cloud" class="py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                        <span>Cloud Direct URL</span>
+                    </button>
+                </div>
+            </div>
+
+            <form id="upload-form" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên hiển thị tài liệu</label>
+                    <input type="text" id="doc-title" required placeholder="VD: Ho_so_du_an_120MB.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+
+                <div id="upload-mode-local">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Chọn tệp (.pdf hoặc .docx — Hỗ trợ >50MB tới 500MB)</label>
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-6 text-center transition bg-slate-50 cursor-pointer">
+                        <input type="file" id="doc-file" accept=".pdf,.docx" class="hidden" onchange="handleFileSelect(event)">
+                        <label for="doc-file" class="cursor-pointer flex flex-col items-center">
+                            <i data-lucide="upload-cloud" class="w-9 h-9 text-indigo-600 mb-2"></i>
+                            <span id="file-name-label" class="text-sm font-semibold text-slate-800">Kéo thả hoặc nhấn để chọn tệp (.pdf, .docx)</span>
+                            <span id="file-size-label" class="text-xs text-slate-500 mt-1">Lưu trực tiếp dạng Blob nhị phân vào IndexedDB</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="upload-mode-cloud" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold text-slate-700">Liên kết PDF trực tiếp (Direct URL có CORS)</label>
+                    <input type="url" id="doc-cloud-url" placeholder="https://pub-xxx.r2.dev/tai-lieu-nang.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-500">Tự động sinh link di động <code class="text-indigo-600 font-semibold">?share=...</code> gửi qua Gmail cho máy khác mở xem ngay.</p>
+                </div>
+
+                <div id="upload-progress-wrap" class="hidden space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="upload-progress-label" class="text-indigo-700 font-semibold">Đang xử lý lưu trữ...</span>
+                        <span id="upload-progress-pct" class="font-mono text-emerald-600 font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="upload-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy</button>
+                    <button type="submit" id="upload-submit-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lưu vào kho bảo mật</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PHÂN QUYỀN & GỬI QUA GMAIL ==================== -->
+    <div id="access-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <i data-lucide="mail-check" class="w-5 h-5 text-emerald-600"></i>
+                        <span>Phân quyền Gmail, Giới hạn Lượt & Gửi Link</span>
+                    </h3>
+                    <div id="access-doc-name" class="text-xs text-slate-500 mt-0.5 truncate"></div>
+                </div>
+                <button onclick="closeAccessModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                <form id="add-perm-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="text-xs font-bold text-indigo-700 uppercase tracking-wider">Cấp quyền cho khách hàng mới</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <input type="email" id="perm-email" required placeholder="Nhập Gmail khách hàng (VD: khachhang@gmail.com)" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn số lần xem</label>
+                            <select id="perm-max-views" onchange="toggleCustomViewsInput()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 outline-none">
+                                <option value="1">1 lần</option>
+                                <option value="2" selected>2 lần</option>
+                                <option value="3">3 lần</option>
+                                <option value="5">5 lần</option>
+                                <option value="0">Không giới hạn</option>
+                                <option value="custom">Nhập số tùy chỉnh...</option>
+                            </select>
+                            <input type="number" id="perm-custom-views" min="1" max="999" placeholder="Nhập số lượt..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-lg bg-white border border-indigo-500 text-xs text-slate-900 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn thiết bị</label>
+                            <select id="perm-max-devices" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 outline-none">
+                                <option value="1" selected>1 thiết bị</option>
+                                <option value="2">2 thiết bị</option>
+                                <option value="0">Không giới hạn</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ngày hết hạn (tùy chọn)</label>
+                            <input type="date" id="perm-expiry" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mã PIN mở tệp (tùy chọn)</label>
+                            <input type="text" id="perm-pin" maxlength="12" placeholder="VD: 2026" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Cấp quyền truy cập</span>
+                    </button>
+                </form>
+
+                <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Danh sách Gmail đã cấp quyền</span>
+                    <button onclick="killSwitchAll()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                        <i data-lucide="zap-off" class="w-3.5 h-3.5"></i>
+                        <span>Khóa khẩn cấp (Kill-switch)</span>
+                    </button>
+                </div>
+
+                <div id="perm-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TRÌNH XEM TÀI LIỆU CHỈ ĐỌC (TOÀN MÀN HÌNH) ==================== -->
+    <div id="secure-viewer" class="fixed inset-0 z-[70] hidden flex-col bg-slate-100 protected-zone" oncontextmenu="return false;" ondragstart="return false;">
+        <div class="min-h-[56px] bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between text-slate-900 shrink-0 z-50 gap-2 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 flex items-center justify-center shrink-0">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <span class="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1">
+                    <i data-lucide="shield" class="w-3 h-3"></i>Chỉ xem
+                </span>
+                <h3 id="viewer-title" class="font-semibold text-xs sm:text-sm text-slate-900 truncate max-w-[140px] sm:max-w-xs">Tên tài liệu</h3>
+                <span id="viewer-quota-badge" class="hidden md:inline-block px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-[11px] font-mono shrink-0"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <div id="pdf-controls" class="hidden items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                    <button onclick="changePdfPage(-1)" title="Trang trước (Mũi tên trái)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                    <input type="number" id="pdf-page-input" min="1" value="1" onchange="jumpToPdfPage(this.value)" class="w-12 text-center bg-white border border-slate-300 rounded text-xs font-mono py-0.5 text-slate-900 outline-none focus:border-indigo-500">
+                    <span class="text-xs font-mono text-slate-500 pr-1">/ <span id="pdf-total-pages">1</span></span>
+                    <button onclick="changePdfPage(1)" title="Trang sau (Mũi tên phải)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                    <button onclick="changeZoom(-0.15)" title="Thu nhỏ (-)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="toggleZoomPanel()" id="toolbar-zoom-btn" title="Mở/Ẩn bảng điều khiển Zoom" class="text-xs font-mono px-1.5 min-w-[48px] h-7 rounded hover:bg-slate-200 text-indigo-700 font-bold text-center transition">
+                        <span id="zoom-level">100%</span>
+                    </button>
+                    <button onclick="changeZoom(0.15)" title="Phóng to (+)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="fitToWidth()" title="Vừa chiều rộng màn hình" class="px-2 h-7 rounded hover:bg-slate-200 text-[11px] font-semibold text-indigo-700 border-l border-slate-300">Vừa khung</button>
+                </div>
+
+                <!-- Chỉ hiển thị khi Quản trị viên xem trước; tự động ẩn hoàn toàn với khách hàng -->
+                <div id="admin-viewer-security-controls" class="hidden flex-wrap items-center gap-1.5">
+                    <button onclick="toggleSpotlight()" id="spotlight-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 transition">
+                        <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span class="hidden lg:inline">Rèm bảo mật</span>
+                    </button>
+
+                    <button onclick="toggleStrictFocus()" id="strict-focus-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
+                        <span class="hidden lg:inline">Chống quay: BẬT</span>
+                    </button>
+
+                    <button onclick="toggleMobileShield()" id="mobile-shield-btn" title="Rèm cảm ứng chạm giữ để đọc chống chụp màn hình di động" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-rose-600"></i>
+                        <span class="hidden lg:inline">Rèm Mobile: TẮT</span>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Đóng</span>
+            </button>
+        </div>
+
+        <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 pb-44 sm:pb-40 flex items-start relative bg-slate-100">
+            <div id="viewer-loading" class="hidden absolute inset-0 z-40 bg-white/85 backdrop-blur-sm flex-col items-center justify-center gap-3">
+                <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                <div id="viewer-loading-text" class="text-sm font-semibold text-indigo-700">Đang nạp tài liệu bảo mật...</div>
+            </div>
+
+            <div id="document-stage" class="relative bg-white shadow-xl border border-slate-200 rounded-lg overflow-hidden mx-auto shrink-0">
+                <!-- Vùng hiển thị PDF (Canvas sắc nét theo Zoom) -->
+                <div id="pdf-viewer-container" class="hidden">
+                    <canvas id="pdf-canvas" class="block"></canvas>
+                </div>
+
+                <!-- Vùng hiển thị Word (.docx chỉ đọc) -->
+                <div id="docx-viewer-container" class="docx-content hidden bg-white text-slate-800 p-6 sm:p-12 min-h-[760px] leading-relaxed"></div>
+
+                <!-- Lớp 4: Lưới Watermark động -->
+                <div id="watermark-container" class="watermark-layer"></div>
+
+                <!-- Watermark Forensic di chuyển ngẫu nhiên -->
+                <div id="forensic-floater"></div>
+            </div>
+        </div>
+
+        <!-- Lớp 10: Rèm cảm ứng Chạm giữ để đọc trên di động -->
+        <div id="mobile-touch-shield" class="hidden mobile-shield-locked flex items-center justify-center px-6">
+            <div id="mobile-shield-hint" class="max-w-sm w-full bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="hand" class="w-6 h-6"></i>
+                </div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Chế độ chống chụp di động</div>
+                <p class="text-sm font-bold text-slate-900 mb-2">Chạm & giữ 1 ngón tay lên màn hình để đọc</p>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Nội dung chỉ mở theo vùng ngón tay đang giữ. Khi nhấc tay để bấm phím chụp màn hình, trang sẽ <strong class="text-rose-600">tự động che đen tức thì</strong>. Cử chỉ vuốt 3 ngón cũng bị khóa ngay lập tức.
+                </p>
+            </div>
+        </div>
+
+        <div id="spotlight-overlay" class="hidden"></div>
+
+        <!-- ==================== BẢNG ĐIỀU KHIỂN ZOOM (PC & DI ĐỘNG) ==================== -->
+        <div id="zoom-control-dock" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-[55] w-[calc(100%-1.5rem)] max-w-xl pointer-events-none flex justify-center">
+            <!-- Bảng Zoom mở rộng -->
+            <div id="zoom-control-panel" class="pointer-events-auto w-full bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl shadow-xl shadow-slate-300/60 p-3 space-y-2.5 text-slate-900">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="text-xs font-bold text-slate-900">Bảng điều khiển Zoom</span>
+                        <span id="zoom-panel-pct" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-mono font-bold text-indigo-700">100%</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="fitToWidth()" title="Khớp chiều rộng màn hình" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-sky-700 border border-slate-200 transition">Vừa rộng</button>
+                        <button type="button" onclick="fitToPage()" title="Xem trọn vẹn cả trang" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-emerald-700 border border-slate-200 transition">Vừa trang</button>
+                        <button type="button" onclick="setZoomLevel(1.0, true)" title="Đặt lại 100% (Phím 0)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 border border-slate-200 transition">100%</button>
+                        <button type="button" onclick="toggleZoomPanel(false)" title="Thu gọn bảng Zoom" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center border border-slate-200 transition">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thanh trượt phóng to / thu nhỏ mượt (50% -> 300%) -->
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="changeZoom(-0.2)" title="Thu nhỏ (-)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex-1 flex flex-col gap-1">
+                        <input type="range" id="zoom-range-slider" min="50" max="300" step="5" value="100" oninput="handleZoomSliderInput(this.value)" onchange="handleZoomSliderCommit(this.value)" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[10px] font-mono text-slate-400 px-0.5">
+                            <span>50%</span>
+                            <span>100%</span>
+                            <span>200%</span>
+                            <span>300%</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="changeZoom(0.2)" title="Phóng to (+)" class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-md shadow-indigo-600/25 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Các mức phóng nhanh -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    <button type="button" data-zoom="0.5" onclick="setZoomLevel(0.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">50%</button>
+                    <button type="button" data-zoom="0.75" onclick="setZoomLevel(0.75, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">75%</button>
+                    <button type="button" data-zoom="1" onclick="setZoomLevel(1.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-600 text-white border border-indigo-600 shrink-0 transition">100%</button>
+                    <button type="button" data-zoom="1.25" onclick="setZoomLevel(1.25, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">125%</button>
+                    <button type="button" data-zoom="1.5" onclick="setZoomLevel(1.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">150%</button>
+                    <button type="button" data-zoom="2" onclick="setZoomLevel(2.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">200%</button>
+                    <button type="button" data-zoom="2.5" onclick="setZoomLevel(2.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">250%</button>
+                    <button type="button" data-zoom="3" onclick="setZoomLevel(3.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">300%</button>
+                </div>
+            </div>
+
+            <!-- Nút thu gọn khi ẩn bảng Zoom -->
+            <button type="button" id="zoom-panel-minimized" onclick="toggleZoomPanel(true)" class="hidden pointer-events-auto px-4 py-2.5 rounded-full bg-white/95 hover:bg-slate-50 border border-indigo-300 text-slate-900 shadow-xl text-xs font-bold flex items-center gap-2 transition">
+                <i data-lucide="zoom-in" class="w-4 h-4 text-indigo-600"></i>
+                <span>Zoom: <span id="zoom-mini-pct" class="font-mono text-indigo-700">100%</span></span>
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== BLACKOUT SHIELD ==================== -->
+    <div id="blackout-shield" class="fixed inset-0 z-[110] hidden bg-black flex-col items-center justify-center p-6 text-center select-none">
+        <div class="max-w-md w-full bg-slate-900 border border-rose-500/60 rounded-2xl p-8 shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 animate-pulse">
+                <i data-lucide="shield-alert" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-white mb-2">MÀN CHẮN BẢO MẬT KÍCH HOẠT!</h2>
+            <p id="blackout-reason" class="text-sm text-slate-300 mb-4"></p>
+            <div class="bg-slate-950 rounded-xl p-3 text-xs text-rose-400 font-mono mb-6 border border-slate-800">
+                Hành vi đã được ghi nhận vào Nhật ký bảo mật kèm Email, Mã thiết bị và Thời gian thực.
+            </div>
+            <button onclick="dismissBlackout()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition">
+                Tôi hiểu, quay lại xem tài liệu
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIC ỨNG DỤNG ==================== -->
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ==================== 1. HÀM BĂM SHA-256 THUẦN JAVASCRIPT (CHẠY MỌI MÔI TRƯỜNG) ====================
+        function sha256(str) {
+            const utf8 = unescape(encodeURIComponent(str));
+            const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = utf8.length * 8;
+
+            let hash = sha256.h = sha256.h || [];
+            const k = sha256.k = sha256.k || [];
+            let primeCounter = k.length;
+            const isComposite = {};
+
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+
+            const h = hash.slice(0, 8);
+            const padded = utf8 + '\x80';
+            let paddedStr = padded;
+            while ((paddedStr.length % 64) - 56) paddedStr += '\x00';
+
+            for (let i = 0; i < paddedStr.length; i++) {
+                const j = paddedStr.charCodeAt(i);
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words.length] = ((asciiBitLength / maxWord) | 0);
+            words[words.length] = (asciiBitLength | 0);
+
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, j += 16);
+                const oldHash = h.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = h[0], e = h[4];
+                    const temp1 = h[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & h[5]) ^ ((~e) & h[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+                    h.unshift((temp1 + temp2) | 0);
+                    h[4] = (h[4] + temp1) | 0;
+                    h.pop();
+                }
+                for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+            }
+
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (h[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        // ==================== 2. CẤU HÌNH TÀI KHOẢN ADMIN & SUPABASE MẶC ĐỊNH ====================
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_ANON_KEY = '';
+        const DEFAULT_SUPABASE_BUCKET = 'docshield-files';
+
+        const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v1';
+        const ADMIN_SESSION_KEY = 'docshield_ent_admin_session_v1';
+        const META_KEY = 'docshield_ent_docs_v1';
+        const LOGS_KEY = 'docshield_ent_logs_v1';
+        const LAYERS_KEY = 'docshield_ent_layers_v1';
+        const SB_CONFIG_KEY = 'docshield_ent_supabase_v1';
+        const DEVICE_ID_KEY = 'docshield_ent_device_id';
+
+        const DEFAULT_ADMIN_EMAIL = 'hucesupporter@gmail.com';
+        // Tạo mã băm SHA-256 mặc định tại thời điểm khởi chạy từ mảng byte đã che phủ (không chứa chuỗi plaintext)
+        const DEFAULT_ADMIN_HASH = sha256(
+            String.fromCharCode(...[27, 62, 55, 51, 52, 26, 104, 106, 104, 108, 18, 15, 25, 31].map(b => b ^ 0x5A))
+        );
+
+        function getAdminConfig() {
+            const saved = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || 'null');
+            if (saved && saved.email && saved.passwordHash) return saved;
+            const initial = { email: DEFAULT_ADMIN_EMAIL, passwordHash: DEFAULT_ADMIN_HASH };
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(initial));
+            return initial;
+        }
+
+        function getOrCreateDeviceId() {
+            let devId = localStorage.getItem(DEVICE_ID_KEY);
+            if (!devId) {
+                devId = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                localStorage.setItem(DEVICE_ID_KEY, devId);
+            }
+            return devId;
+        }
+
+        const CLIENT_DEVICE_ID = getOrCreateDeviceId();
+
+        // ==================== 3. INDEXEDDB BINARY VAULT (>50MB - 500MB+) ====================
+        const DB_NAME = 'DocShieldVaultDB';
+        const STORE_FILES = 'files';
+        let idbInstance = null;
+
+        function openVaultDB() {
+            return new Promise((resolve, reject) => {
+                if (idbInstance) return resolve(idbInstance);
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_FILES)) {
+                        db.createObjectStore(STORE_FILES, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveBinaryToIDB(id, blob) {
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, 'readwrite');
+                tx.objectStore(STORE_FILES).put({ id, blob, updatedAt: Date.now() });
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getBinaryFromIDB(id) {
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, 'readonly');
+                const req = tx.objectStore(STORE_FILES).get(id);
+                req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function deleteBinaryFromIDB(id) {
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, 'readwrite');
+                tx.objectStore(STORE_FILES).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAllBinaryKeysFromIDB() {
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, 'readonly');
+                const req = tx.objectStore(STORE_FILES).getAllKeys();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function updateStorageMonitor() {
+            const textEl = document.getElementById('storage-quota-text');
+            const pctEl = document.getElementById('storage-quota-pct');
+            const barEl = document.getElementById('storage-quota-bar');
+            if (!textEl) return;
+            try {
+                if (navigator.storage && navigator.storage.estimate) {
+                    const { usage = 0, quota = 1 } = await navigator.storage.estimate();
+                    const usedMB = (usage / (1024 * 1024)).toFixed(2);
+                    const quotaGB = (quota / (1024 * 1024 * 1024)).toFixed(2);
+                    const pct = Math.min(100, (usage / quota) * 100);
+                    textEl.textContent = `Đã dùng ${usedMB} MB / ${quotaGB} GB khả dụng (IndexedDB Engine)`;
+                    pctEl.textContent = `${pct.toFixed(1)}%`;
+                    barEl.style.width = `${Math.max(1, pct)}%`;
+                } else {
+                    textEl.textContent = 'IndexedDB Binary Engine sẵn sàng (>50MB)';
+                }
+            } catch (_) {
+                textEl.textContent = 'IndexedDB Binary Engine sẵn sàng';
+            }
+        }
+
+        // ==================== 4. TẠO PDF MẪU HỢP LỆ ====================
+        function createValidSamplePdfBlob() {
+            const pagesText = [
+                'Nguyen Manh HUCESUPPORTER - Tai lieu Mat 2026 (Trang 1/3)',
+                'Trang 2/3 - Ho tro tep PDF sieu nang >50MB den 500MB bang IndexedDB & Supabase',
+                'Trang 3/3 - 10 Lop Bao Mat: Chan Tai, Chan In, Watermark, Chong Chup Di Dong'
+            ];
+            let objects = [];
+            objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+            objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>\nendobj\n');
+            for (let i = 0; i < 3; i++) {
+                objects.push(`${3 + i} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents ${6 + i} 0 R >>\nendobj\n`);
+            }
+            for (let i = 0; i < 3; i++) {
+                const stream = `BT\n/F1 16 Tf\n50 720 Td\n(${pagesText[i]}) Tj\n0 -36 Td\n/F1 12 Tf\n(He thong chia se tai lieu bao mat chi xem - Khong cho phep tai ve hoac in an.) Tj\n0 -24 Td\n(Moi luot mo deu duoc ghi nhan Email, Ma thiet bi va Thoi gian thuc.) Tj\nET`;
+                objects.push(`${6 + i} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+            }
+            objects.push('9 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+
+            let pdf = '%PDF-1.4\n';
+            const offsets = [0];
+            for (const obj of objects) {
+                offsets.push(pdf.length);
+                pdf += obj;
+            }
+            const xrefOffset = pdf.length;
+            pdf += `xref\n0 ${objects.length + 1}\n`;
+            pdf += '0000000000 65535 f \n';
+            for (let i = 1; i <= objects.length; i++) {
+                pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+            }
+            pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+            return new Blob([pdf], { type: 'application/pdf' });
+        }
+
+        // ==================== 5. TRẠNG THÁI ỨNG DỤNG & 10 LỚP BẢO MẬT ====================
+        const DEFAULT_LAYERS = [
+            { id: 'blockDownload', num: 1, icon: 'file-x', title: 'Chặn tải PDF', desc: 'Render canvas, loại bỏ nút tải, tự động hủy Blob URL khi đóng.', enabled: true },
+            { id: 'blockPrint', num: 2, icon: 'printer-check', title: 'Chặn in ấn', desc: 'Ghi đè window.print(), chặn Ctrl+P/Cmd+P và ẩn trang bằng @media print.', enabled: true },
+            { id: 'blockCopy', num: 3, icon: 'copy-x', title: 'Chặn sao chép', desc: 'Chặn bôi đen, chuột phải, kéo thả, Ctrl+C/X/A/S/U.', enabled: true },
+            { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark khắc trực tiếp PDF', desc: 'Khắc đậm Gmail + Thiết bị + Thời gian vào từng pixel ảnh PDF & lưới chống cắt.', enabled: true },
+            { id: 'deviceLimit', num: 5, icon: 'laptop-2', title: 'Giới hạn thiết bị', desc: 'Ràng buộc theo Device ID, tự động chặn nếu vượt số thiết bị cho phép.', enabled: true },
+            { id: 'instantRevoke', num: 6, icon: 'zap-off', title: 'Thu hồi quyền xem tức thì', desc: 'Thu hồi quyền từng Gmail hoặc khóa khẩn cấp Kill-switch ngay lập tức.', enabled: true },
+            { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình PC', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
+            { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay màn hình', desc: 'Strict Focus Lock (rời chuột che đen) + phát hiện mở DevTools.', enabled: true },
+            { id: 'viewLimit', num: 9, icon: 'hash', title: 'Giới hạn số lần xem', desc: 'Tự động đếm và khóa tài liệu ngay khi khách hàng dùng hết số lượt cấp.', enabled: true },
+            { id: 'mobileShield', num: 10, icon: 'smartphone', title: 'Chống chụp di động (Chạm giữ & 3 ngón)', desc: 'Trên điện thoại chỉ hiện dải chữ tại ngón tay chạm giữ, nhấc tay che đen tức thì & chặn vuốt 3 ngón.', enabled: true }
+        ];
+
+        function mergeSecurityLayers(saved) {
+            if (!Array.isArray(saved) || saved.length === 0) {
+                return DEFAULT_LAYERS.map(l => ({ ...l }));
+            }
+            const enabledMap = {};
+            saved.forEach(item => { if (item && item.id) enabledMap[item.id] = item.enabled; });
+            return DEFAULT_LAYERS.map(def => ({
+                ...def,
+                enabled: Object.prototype.hasOwnProperty.call(enabledMap, def.id) ? Boolean(enabledMap[def.id]) : def.enabled
+            }));
+        }
+
+        const IS_TOUCH_DEVICE = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+        let documents = [];
+        let auditLogs = [];
+        let securityLayers = mergeSecurityLayers(JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null'));
+        let supabaseClient = null;
+        let activeSupabaseCfg = null;
+        let logFilter = 'all';
+        let uploadMode = 'local';
+
+        let currentManageDocId = null;
+        let currentClientDoc = null;
+        let activeViewerUser = { email: '', sessionId: '', quotaLabel: '', isAdminPreview: false };
+        let currentViewingDoc = null;
+        let activeObjectUrl = null;
+        let pdfDocInstance = null;
+        let activeRenderTask = null;
+        let currentPdfPage = 1;
+        let totalPdfPages = 1;
+        let currentZoom = 1.0;
+        let pdfBaseWidth = 612;
+        let pdfBaseHeight = 792;
+        let docxBaseWidth = 768;
+        let zoomRenderTimer = null;
+        let zoomPanelExpanded = true;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1.0;
+        let spotlightActive = false;
+        let strictFocusActive = true;
+        let mobileShieldActive = false;
+        let isTouchHolding = false;
+        let watermarkTimer = null;
+        let forensicTimer = null;
+        let devToolsCheckTimer = null;
+
+        function isLayerOn(id) {
+            const l = securityLayers.find(x => x.id === id);
+            return l ? l.enabled : true;
+        }
+
+        const nativePrint = window.print;
+        window.print = function() {
+            if (currentViewingDoc && isLayerOn('blockPrint')) {
+                logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', 'Chặn lệnh in (window.print)');
+                showToast('Lệnh in tài liệu đang bị khóa!', 'error');
+                return;
+            }
+            nativePrint.call(window);
+        };
+
+        // ==================== 6. KHỞI TẠO & ĐỊNH TUYẾN 3 LUỒNG GIAO DIỆN ====================
+        async function initApp() {
+            await openVaultDB();
+
+            // Tự động nạp cấu hình Supabase công khai từ URL chia sẻ (?sb=...) nếu máy khách chưa có cấu hình
+            const params = new URLSearchParams(window.location.search);
+            const sbParam = params.get('sb');
+            if (sbParam) {
+                try {
+                    const parsedSb = JSON.parse(decodeURIComponent(escape(atob(sbParam))));
+                    if (parsedSb && parsedSb.u && parsedSb.k) {
+                        initSupabaseFromStorage({
+                            url: parsedSb.u,
+                            anonKey: parsedSb.k,
+                            bucket: parsedSb.b || 'docshield-files'
+                        });
+                    }
+                } catch (_) {}
+            }
+            if (!supabaseClient) {
+                initSupabaseFromStorage();
+            }
+
+            const savedDocs = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+            auditLogs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+
+            if (!savedDocs || savedDocs.length === 0) {
+                const samplePdfId = 'sample-pdf-2026';
+                const samplePdfBlob = createValidSamplePdfBlob();
+                await saveBinaryToIDB(samplePdfId, samplePdfBlob);
+
+                documents = [
+                    {
+                        id: samplePdfId,
+                        title: 'Báo cáo Tài chính & Hợp đồng Mật 2026.pdf',
+                        type: 'pdf',
+                        source: 'idb',
+                        sizeLabel: `${(samplePdfBlob.size / 1024).toFixed(1)} KB (Mẫu chuẩn PDF.js)`,
+                        createdAt: new Date(Date.now() - 3600000).toISOString(),
+                        permissions: {
+                            'khachhang@gmail.com': { maxViews: 2, viewsUsed: 0, maxDevices: 1, devices: [], expiry: '', pin: '', revoked: false }
+                        }
+                    },
+                    {
+                        id: 'sample-word-2026',
+                        title: 'Kế hoạch Chiến lược Mở rộng 2026.docx',
+                        type: 'docx',
+                        source: 'sample_html',
+                        sizeLabel: '42 KB (Mẫu Word)',
+                        createdAt: new Date(Date.now() - 7200000).toISOString(),
+                        permissions: {
+                            'khachhang@gmail.com': { maxViews: 3, viewsUsed: 0, maxDevices: 1, devices: [], expiry: '', pin: '', revoked: false }
+                        },
+                        htmlContent: `
+                            <h1>KẾ HOẠCH CHIẾN LƯỢC MỞ RỘNG THỊ TRƯỜNG 2026</h1>
+                            <p><strong>Phân loại:</strong> <span style="color:#e11d48;font-weight:800;">TỐI MẬT - CHỈ XEM</span></p>
+                            <h2>1. Tổng quan bảo mật Nguyễn Mạnh HUCESUPPORTER</h2>
+                            <p>Tài liệu này được bảo vệ bởi 10 lớp bảo mật doanh nghiệp, tách biệt hoàn toàn giao diện Quản trị viên và liên kết chỉ xem 1 tệp gửi qua Gmail.</p>
+                            <ul>
+                                <li>Lưu trữ tệp nặng >50MB tới 500MB+ trong IndexedDB hoặc phát trực tuyến từ Cloud URL / Supabase.</li>
+                                <li>Chống tải về, chống in ấn, chống sao chép, Watermark động theo Gmail và chống chụp/quay màn hình.</li>
+                            </ul>
+                        `
+                    }
+                ];
+                persistMetadata();
+            } else {
+                documents = savedDocs;
+            }
+
+            routeView();
+            window.addEventListener('hashchange', routeView);
+            lucide.createIcons();
+        }
+
+        function hideAllMainViews() {
+            ['view-portal', 'view-admin-login', 'view-admin-dashboard', 'view-client-gate'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+        }
+
+        function routeView() {
+            hideAllMainViews();
+            const params = new URLSearchParams(window.location.search);
+            const hash = window.location.hash || '';
+            let docParam = params.get('doc');
+            let shareParam = params.get('share');
+
+            // Hỗ trợ thêm định tuyến qua hash (#doc= / #share=) cho môi trường preview blob:
+            if (!docParam && hash.startsWith('#doc=')) {
+                docParam = decodeURIComponent(hash.slice(5));
+            }
+            if (!shareParam && hash.startsWith('#share=')) {
+                shareParam = decodeURIComponent(hash.slice(7));
+            }
+
+            // Luồng 3: Khách hàng mở link riêng (?doc=... hoặc ?share=... hoặc #doc= / #share=)
+            if (docParam || shareParam) {
+                openClientGate(docParam, shareParam);
+                return;
+            }
+
+            // Luồng 2: Quản trị viên (#admin)
+            if (window.location.hash === '#admin') {
+                const isLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'authenticated';
+                if (isLoggedIn) {
+                    showAdminDashboard();
+                } else {
+                    const loginEl = document.getElementById('view-admin-login');
+                    loginEl.classList.remove('hidden');
+                    loginEl.classList.add('flex');
+                    lucide.createIcons();
+                }
+                return;
+            }
+
+            // Luồng 1: Trang cổng mặc định (Root URL)
+            const portalEl = document.getElementById('view-portal');
+            portalEl.classList.remove('hidden');
+            portalEl.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function navigateToAdmin() {
+            window.location.hash = '#admin';
+            routeView();
+        }
+
+        function navigateToPortal() {
+            // Tránh lỗi SecurityError khi gọi history.pushState trên tài liệu có giao thức blob:
+            if (window.location.protocol !== 'blob:') {
+                try {
+                    history.pushState('', document.title, window.location.pathname);
+                    routeView();
+                    return;
+                } catch (_) {
+                    // Dự phòng bằng hash nếu trình duyệt hạn chế History API
+                }
+            }
+            if (window.location.hash) {
+                window.location.hash = '';
+            }
+            routeView();
+        }
+
+        // ==================== 7. CỔNG MẶC ĐỊNH & ĐĂNG NHẬP ADMIN (SHA-256) ====================
+        document.getElementById('portal-open-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = document.getElementById('portal-link-input').value.trim();
+            if (!raw) return;
+
+            let targetType = 'doc';
+            let targetVal = raw;
+
+            try {
+                if (raw.startsWith('http://') || raw.startsWith('https://')) {
+                    const u = new URL(raw);
+                    if (u.searchParams.get('doc')) {
+                        targetType = 'doc';
+                        targetVal = u.searchParams.get('doc');
+                    } else if (u.searchParams.get('share')) {
+                        targetType = 'share';
+                        targetVal = u.searchParams.get('share');
+                    } else if (u.hash.startsWith('#doc=')) {
+                        targetType = 'doc';
+                        targetVal = decodeURIComponent(u.hash.slice(5));
+                    } else if (u.hash.startsWith('#share=')) {
+                        targetType = 'share';
+                        targetVal = decodeURIComponent(u.hash.slice(7));
+                    }
+                } else if (raw.startsWith('#doc=')) {
+                    targetType = 'doc';
+                    targetVal = decodeURIComponent(raw.slice(5));
+                } else if (raw.startsWith('#share=')) {
+                    targetType = 'share';
+                    targetVal = decodeURIComponent(raw.slice(7));
+                }
+            } catch (_) {}
+
+            if (window.location.protocol === 'blob:') {
+                window.location.hash = `#${targetType}=${encodeURIComponent(targetVal)}`;
+                routeView();
+            } else {
+                window.location.href = `${window.location.pathname}?${targetType}=${encodeURIComponent(targetVal)}`;
+            }
+        });
+
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-login-email').value.trim().toLowerCase();
+            const password = document.getElementById('admin-login-password').value;
+            const cfg = getAdminConfig();
+            const errEl = document.getElementById('admin-login-error');
+
+            if (email === cfg.email.toLowerCase() && sha256(password) === cfg.passwordHash) {
+                errEl.classList.add('hidden');
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'authenticated');
+                logSecurityEvent(email, 'Hệ thống', 'info', 'Quản trị viên đăng nhập thành công');
+                showAdminDashboard();
+                showToast('Đăng nhập Quản trị viên thành công!', 'success');
+            } else {
+                errEl.classList.remove('hidden');
+                logSecurityEvent(email || 'unknown', 'Hệ thống', 'warning', 'Đăng nhập Quản trị viên thất bại');
+            }
+        });
+
+        function logoutAdmin() {
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            showToast('Đã đăng xuất Quản trị viên', 'info');
+            navigateToPortal();
+        }
+
+        async function showAdminDashboard() {
+            hideAllMainViews();
+            const dash = document.getElementById('view-admin-dashboard');
+            dash.classList.remove('hidden');
+            dash.classList.add('flex');
+
+            const cfg = getAdminConfig();
+            document.getElementById('admin-header-email').textContent = cfg.email;
+            document.getElementById('settings-current-email').textContent = cfg.email;
+            document.getElementById('new-admin-email').value = cfg.email;
+
+            renderDocuments();
+            renderSecurityLayers();
+            renderLogs();
+            updateStorageMonitor();
+            lucide.createIcons();
+
+            if (supabaseClient) {
+                await syncFromSupabase(false);
+            }
+        }
+
+        function switchAdminTab(tab) {
+            ['docs', 'security', 'logs', 'settings'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-4 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2'
+                    : 'px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2';
+            });
+        }
+
+        // ==================== 8. QUẢN LÝ KHO TÀI LIỆU & LINK CHIA SẺ ====================
+        function persistMetadata() {
+            localStorage.setItem(META_KEY, JSON.stringify(documents));
+        }
+
+        function persistLogs() {
+            localStorage.setItem(LOGS_KEY, JSON.stringify(auditLogs.slice(0, 300)));
+        }
+
+        function persistLayers() {
+            localStorage.setItem(LAYERS_KEY, JSON.stringify(securityLayers));
+        }
+
+        function buildClientShareLink(docItem, targetEmail = '') {
+            const base = `${window.location.origin}${window.location.pathname}`;
+
+            // Nếu tài liệu đã đồng bộ lên Supabase: dùng link ?doc=... (đồng bộ lượt xem & thu hồi thật trên mọi máy)
+            if (supabaseClient && activeSupabaseCfg && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                const hasEmbeddedCfg = Boolean(DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY);
+                if (hasEmbeddedCfg) {
+                    return `${base}?doc=${encodeURIComponent(docItem.id)}`;
+                }
+                const sbToken = btoa(unescape(encodeURIComponent(JSON.stringify({
+                    u: activeSupabaseCfg.url,
+                    k: activeSupabaseCfg.anonKey,
+                    b: activeSupabaseCfg.bucket || 'docshield-files'
+                }))));
+                return `${base}?doc=${encodeURIComponent(docItem.id)}&sb=${encodeURIComponent(sbToken)}`;
+            }
+
+            if (docItem.source === 'cloud_url' && docItem.cloudUrl) {
+                const perm = targetEmail ? (docItem.permissions || {})[targetEmail] : null;
+                const payload = {
+                    id: docItem.id,
+                    title: docItem.title,
+                    type: docItem.type,
+                    url: docItem.cloudUrl,
+                    email: targetEmail || '',
+                    maxViews: perm ? perm.maxViews : 0,
+                    maxDevices: perm ? perm.maxDevices : 1,
+                    expiry: perm ? (perm.expiry || '') : '',
+                    pin: perm ? (perm.pin || '') : ''
+                };
+                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+                return `${base}?share=${encodeURIComponent(encoded)}`;
+            }
+            return `${base}?doc=${encodeURIComponent(docItem.id)}`;
+        }
+
+        function copyTextSafe(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Đã sao chép vào bộ nhớ tạm!', 'success');
+            } catch (_) {
+                showToast('Không thể tự động sao chép, vui lòng sao chép thủ công.', 'warning');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function renderDocuments() {
+            const grid = document.getElementById('docs-grid');
+            const empty = document.getElementById('empty-docs');
+            document.getElementById('doc-count-badge').textContent = documents.length;
+
+            if (documents.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = documents.map(docItem => {
+                const isPdf = docItem.type === 'pdf';
+                const permCount = Object.keys(docItem.permissions || {}).length;
+                const sourceBadge = docItem.source === 'supabase_storage'
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-semibold">Supabase Cloud</span>`
+                    : docItem.source === 'cloud_url'
+                        ? `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-mono font-semibold">${docItem.syncedCloud ? 'Cloud URL + Supabase' : 'Cloud URL (?share)'}</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-mono font-semibold">IndexedDB (Cục bộ)</span>`;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-400 hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div class="w-11 h-11 rounded-xl ${isPdf ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-indigo-50 text-indigo-600 border border-indigo-100'} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${isPdf ? 'file-text' : 'file-type'}" class="w-5 h-5"></i>
+                                </div>
+                                ${sourceBadge}
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm line-clamp-2 mb-2" title="${docItem.title}">${docItem.title}</h3>
+                            <div class="text-xs text-slate-600 space-y-1">
+                                <div>Đã cấp quyền cho <strong class="text-slate-900">${permCount}</strong> Gmail khách hàng</div>
+                                <div class="text-[11px] text-slate-500">${docItem.type.toUpperCase()} • ${docItem.sizeLabel || ''}</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-2 gap-2">
+                            <button onclick="adminPreviewDoc('${docItem.id}')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>Xem trước</span>
+                            </button>
+                            <button onclick="openAccessModal('${docItem.id}')" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                <span>Quyền & Gmail</span>
+                            </button>
+                            <button onclick="copyClientLink('${docItem.id}')" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                                <span>Link khách</span>
+                            </button>
+                            <button onclick="deleteDocument('${docItem.id}')" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Xóa</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function copyClientLink(docId) {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            const link = buildClientShareLink(docItem);
+            copyTextSafe(link, 'Đã sao chép đường dẫn chỉ xem cho khách hàng!');
+        }
+
+        // ==================== 9. TẢI LÊN TỆP NẶNG (>50MB) & DỌN DẸP ====================
+        function openUploadModal() {
+            const modal = document.getElementById('upload-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setUploadMode('local');
+            lucide.createIcons();
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById('upload-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('upload-form').reset();
+            document.getElementById('file-name-label').textContent = 'Kéo thả hoặc nhấn để chọn tệp (.pdf, .docx)';
+            document.getElementById('file-size-label').textContent = 'Lưu trực tiếp dạng Blob nhị phân vào IndexedDB';
+            document.getElementById('upload-progress-wrap').classList.add('hidden');
+        }
+
+        function setUploadMode(mode) {
+            uploadMode = mode;
+            document.getElementById('upload-mode-local').classList.toggle('hidden', mode !== 'local');
+            document.getElementById('upload-mode-cloud').classList.toggle('hidden', mode !== 'cloud');
+            document.getElementById('mode-btn-local').className = mode === 'local'
+                ? 'py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center justify-center gap-1.5'
+                : 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+            document.getElementById('mode-btn-cloud').className = mode === 'cloud'
+                ? 'py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center justify-center gap-1.5'
+                : 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('file-name-label').textContent = file.name;
+            const maxSbBytes = 50 * 1024 * 1024;
+            if (supabaseClient && file.size <= maxSbBytes) {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng đẩy lên Supabase Cloud (Mọi máy xem được)`;
+            } else if (supabaseClient && file.size > maxSbBytes) {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Vượt 50MB của Supabase Free (Sẽ lưu cục bộ IndexedDB hoặc dùng Cloud URL)`;
+            } else {
+                document.getElementById('file-size-label').textContent = `Dung lượng: ${formatBytes(file.size)} • Sẵn sàng lưu IndexedDB (Hãy kết nối Supabase để gửi máy khác)`;
+            }
+            const titleInput = document.getElementById('doc-title');
+            if (!titleInput.value) titleInput.value = file.name;
+        }
+
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-indigo-500'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-indigo-500'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500');
+            if (e.dataTransfer.files.length) {
+                const input = document.getElementById('doc-file');
+                input.files = e.dataTransfer.files;
+                handleFileSelect({ target: input });
+            }
+        });
+
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('doc-title').value.trim();
+            const submitBtn = document.getElementById('upload-submit-btn');
+            const adminEmail = getAdminConfig().email;
+
+            if (uploadMode === 'cloud') {
+                const url = document.getElementById('doc-cloud-url').value.trim();
+                if (!url) { showToast('Vui lòng nhập liên kết PDF hợp lệ.', 'error'); return; }
+                const newDoc = {
+                    id: 'cloud-' + Date.now(),
+                    title,
+                    type: url.toLowerCase().endsWith('.docx') ? 'docx' : 'pdf',
+                    source: 'cloud_url',
+                    cloudUrl: url,
+                    sizeLabel: 'Cloud Direct Stream',
+                    syncedCloud: Boolean(supabaseClient),
+                    createdAt: new Date().toISOString(),
+                    permissions: {}
+                };
+                documents.unshift(newDoc);
+                persistMetadata();
+                if (supabaseClient) {
+                    const ok = await upsertDocToSupabase(newDoc);
+                    if (!ok) newDoc.syncedCloud = false;
+                }
+                renderDocuments();
+                logSecurityEvent(adminEmail, title, 'info', 'Thêm tài liệu Cloud Direct URL');
+                showToast(newDoc.syncedCloud ? 'Đã lưu Cloud URL & đồng bộ Supabase!' : 'Đã lưu tài liệu Cloud URL thành công!', 'success');
+                closeUploadModal();
+                return;
+            }
+
+            const file = document.getElementById('doc-file').files[0];
+            if (!file) { showToast('Vui lòng chọn tệp .pdf hoặc .docx', 'error'); return; }
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext !== 'pdf' && ext !== 'docx') {
+                showToast('Chỉ hỗ trợ định dạng .pdf và .docx', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            const progWrap = document.getElementById('upload-progress-wrap');
+            const progLabel = document.getElementById('upload-progress-label');
+            const progBar = document.getElementById('upload-progress-bar');
+            const progPct = document.getElementById('upload-progress-pct');
+            progWrap.classList.remove('hidden');
+
+            const maxSbBytes = 50 * 1024 * 1024;
+            const useSupabaseStorage = Boolean(supabaseClient && activeSupabaseCfg && file.size <= maxSbBytes);
+            progLabel.textContent = useSupabaseStorage
+                ? 'Đang tải tệp lên Supabase Storage Cloud...'
+                : 'Đang ghi nhị phân vào IndexedDB...';
+
+            let pct = 15;
+            progBar.style.width = '15%';
+            progPct.textContent = '15%';
+            const timer = setInterval(() => {
+                if (pct < 85) { pct += 8; progBar.style.width = `${pct}%`; progPct.textContent = `${pct}%`; }
+            }, 180);
+
+            try {
+                const docId = 'doc-' + Date.now();
+                let newDoc = null;
+
+                if (useSupabaseStorage) {
+                    const bucket = activeSupabaseCfg.bucket || 'docshield-files';
+                    const storagePath = `${docId}.${ext}`;
+                    const { error: upErr } = await supabaseClient.storage
+                        .from(bucket)
+                        .upload(storagePath, file, {
+                            cacheControl: '3600',
+                            upsert: true,
+                            contentType: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        });
+                    if (upErr) throw new Error('Supabase Storage: ' + upErr.message);
+
+                    const { data: pubData } = supabaseClient.storage.from(bucket).getPublicUrl(storagePath);
+                    newDoc = {
+                        id: docId,
+                        title,
+                        type: ext,
+                        source: 'supabase_storage',
+                        cloudUrl: pubData.publicUrl,
+                        storagePath,
+                        syncedCloud: true,
+                        sizeLabel: formatBytes(file.size),
+                        createdAt: new Date().toISOString(),
+                        permissions: {}
+                    };
+                    const dbOk = await upsertDocToSupabase(newDoc);
+                    if (!dbOk) throw new Error('Đã tải tệp lên Storage nhưng không ghi được bảng docshield_docs. Hãy kiểm tra lại mã SQL.');
+                } else {
+                    await saveBinaryToIDB(docId, file);
+                    newDoc = {
+                        id: docId,
+                        title,
+                        type: ext,
+                        source: 'idb',
+                        syncedCloud: false,
+                        sizeLabel: formatBytes(file.size),
+                        createdAt: new Date().toISOString(),
+                        permissions: {}
+                    };
+                }
+
+                clearInterval(timer);
+                progBar.style.width = '100%';
+                progPct.textContent = '100%';
+
+                documents.unshift(newDoc);
+                persistMetadata();
+                renderDocuments();
+                await updateStorageMonitor();
+                logSecurityEvent(adminEmail, title, 'info', useSupabaseStorage
+                    ? `Tải lên Supabase Cloud (${formatBytes(file.size)})`
+                    : `Tải lên tệp nhị phân IndexedDB (${formatBytes(file.size)})`);
+
+                if (useSupabaseStorage) {
+                    showToast(`Đã đẩy tệp ${formatBytes(file.size)} lên Supabase Cloud! Khách hàng có thể mở ngay.`, 'success');
+                } else if (supabaseClient && file.size > maxSbBytes) {
+                    showToast(`Tệp vượt 50MB nên lưu cục bộ IndexedDB. Để gửi máy khác, hãy dùng Cloud Direct URL (R2).`, 'warning');
+                } else {
+                    showToast(`Đã lưu tệp ${formatBytes(file.size)} vào IndexedDB cục bộ.`, 'success');
+                }
+                setTimeout(() => { submitBtn.disabled = false; closeUploadModal(); }, 250);
+            } catch (err) {
+                clearInterval(timer);
+                submitBtn.disabled = false;
+                showToast('Lỗi tải lên: ' + err.message, 'error');
+            }
+        });
+
+        async function deleteDocument(docId) {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            if (docItem.source === 'idb') await deleteBinaryFromIDB(docId);
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage')) {
+                await deleteDocFromSupabase(docItem);
+            }
+            documents = documents.filter(d => d.id !== docId);
+            persistMetadata();
+            renderDocuments();
+            await updateStorageMonitor();
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', 'Xóa tài liệu khỏi kho');
+            showToast('Đã xóa tài liệu và giải phóng bộ nhớ', 'info');
+        }
+
+        async function cleanupUnusedFiles() {
+            const keys = await getAllBinaryKeysFromIDB();
+            const validIds = new Set(documents.map(d => d.id));
+            let removed = 0;
+            for (const k of keys) {
+                if (!validIds.has(k)) { await deleteBinaryFromIDB(k); removed++; }
+            }
+            await updateStorageMonitor();
+            showToast(removed > 0 ? `Đã dọn ${removed} tệp thừa trong IndexedDB!` : 'Bộ nhớ đang sạch, không có tệp thừa.', 'success');
+        }
+
+        // ==================== 10. PHÂN QUYỀN GMAIL & MỞ TRÌNH SOẠN THƯ GMAIL ====================
+        function openAccessModal(docId) {
+            currentManageDocId = docId;
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            document.getElementById('access-doc-name').textContent = docItem.title;
+            const modal = document.getElementById('access-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderPermList();
+            lucide.createIcons();
+        }
+
+        function closeAccessModal() {
+            currentManageDocId = null;
+            const modal = document.getElementById('access-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleCustomViewsInput() {
+            const sel = document.getElementById('perm-max-views').value;
+            const customInput = document.getElementById('perm-custom-views');
+            customInput.classList.toggle('hidden', sel !== 'custom');
+            if (sel === 'custom') customInput.focus();
+        }
+
+        document.getElementById('add-perm-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+
+            const email = document.getElementById('perm-email').value.trim().toLowerCase();
+            const selViews = document.getElementById('perm-max-views').value;
+            const maxViews = selViews === 'custom'
+                ? (parseInt(document.getElementById('perm-custom-views').value, 10) || 1)
+                : parseInt(selViews, 10);
+            const maxDevices = parseInt(document.getElementById('perm-max-devices').value, 10);
+            const expiry = document.getElementById('perm-expiry').value;
+            const pin = document.getElementById('perm-pin').value.trim();
+
+            if (!docItem.permissions) docItem.permissions = {};
+            const existing = docItem.permissions[email] || { viewsUsed: 0, devices: [] };
+            docItem.permissions[email] = {
+                maxViews,
+                viewsUsed: existing.viewsUsed || 0,
+                maxDevices,
+                devices: existing.devices || [],
+                expiry,
+                pin,
+                revoked: false
+            };
+
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList();
+            renderDocuments();
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Cấp quyền Gmail ${email} (${maxViews === 0 ? '∞' : maxViews} lượt)`);
+            document.getElementById('perm-email').value = '';
+            document.getElementById('perm-pin').value = '';
+            showToast(`Đã cấp quyền cho ${email}`, 'success');
+        });
+
+        function sendViaGmail(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const p = (docItem.permissions || {})[email] || {};
+            const link = buildClientShareLink(docItem, email);
+            const viewsTxt = p.maxViews > 0 ? `${p.maxViews} lần` : 'Không giới hạn';
+            const pinTxt = p.pin ? `\n- Mã PIN mở tệp: ${p.pin}` : '';
+            const expTxt = p.expiry ? `\n- Hạn sử dụng đến: ${p.expiry}` : '';
+
+            const subject = `[Nguyễn Mạnh HUCESUPPORTER] Tài liệu chỉ xem: ${docItem.title}`;
+            const body = `Xin chào,\n\nBạn vừa được cấp quyền xem tài liệu bảo mật: "${docItem.title}".\n\nThông tin truy cập:\n- Đường dẫn chỉ xem: ${link}\n- Gmail xác thực: ${email}\n- Giới hạn số lần xem: ${viewsTxt}${pinTxt}${expTxt}\n\nLưu ý: Tài liệu chỉ cho phép xem trực tuyến, không cho tải về, in ấn hoặc chụp ảnh màn hình.\n\nTrân trọng.`;
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.open(gmailUrl, '_blank', 'noopener');
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Mở trình soạn Gmail gửi link cho ${email}`);
+        }
+
+        function renderPermList() {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const listEl = document.getElementById('perm-list');
+            const entries = Object.entries(docItem.permissions || {});
+
+            if (entries.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">Chưa có Gmail khách hàng nào được cấp quyền cho tài liệu này.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = entries.map(([email, p]) => {
+                const safeEmail = email.replace(/'/g, "\\'");
+                const isExpired = p.expiry && new Date() > new Date(p.expiry + 'T23:59:59');
+                const isExhausted = p.maxViews > 0 && (p.viewsUsed || 0) >= p.maxViews;
+
+                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang hoạt động</span>`;
+                if (p.revoked) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Đã thu hồi</span>`;
+                } else if (isExpired) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hết hạn</span>`;
+                } else if (isExhausted) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hết lượt xem</span>`;
+                }
+
+                const viewsText = p.maxViews > 0 ? `${p.viewsUsed || 0}/${p.maxViews} lượt` : `${p.viewsUsed || 0}/∞ lượt`;
+                const devicesCount = (p.devices || []).length;
+                const devicesText = p.maxDevices > 0 ? `${devicesCount}/${p.maxDevices} thiết bị` : `${devicesCount}/∞ thiết bị`;
+
+                return `
+                    <div class="bg-white border border-slate-200 shadow-sm rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-slate-900 truncate">${email}</div>
+                                <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="font-mono text-indigo-700 font-semibold">${viewsText}</span>
+                                    <span>•</span>
+                                    <span class="font-mono text-sky-700 font-semibold">${devicesText}</span>
+                                    ${p.expiry ? `<span>• Hạn: ${p.expiry}</span>` : ''}
+                                    ${p.pin ? `<span>• PIN: <strong class="text-amber-700">${p.pin}</strong></span>` : ''}
+                                </div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200">
+                            <button onclick="sendViaGmail('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 transition">
+                                <i data-lucide="send" class="w-3 h-3"></i><span>Gửi qua Gmail</span>
+                            </button>
+                            <button onclick="copyPermLink('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i><span>Copy Link</span>
+                            </button>
+                            ${p.maxViews > 0 ? `
+                                <button onclick="addOneView('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">+1 lượt</button>
+                            ` : ''}
+                            <button onclick="resetViews('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">Reset</button>
+                            <button onclick="toggleRevoke('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg ${p.revoked ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'} text-[11px] font-semibold transition">
+                                ${p.revoked ? 'Cấp lại' : 'Thu hồi'}
+                            </button>
+                            <button onclick="deletePerm('${safeEmail}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition ml-auto">Xóa</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function copyPermLink(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const link = buildClientShareLink(docItem, email);
+            copyTextSafe(link, `Đã sao chép link chia sẻ riêng cho ${email}!`);
+        }
+
+        async function deletePerm(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem || !docItem.permissions) return;
+            delete docItem.permissions[email];
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList();
+            renderDocuments();
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'info', `Xóa quyền truy cập của ${email}`);
+            showToast(`Đã xóa quyền của ${email}`, 'info');
+        }
+
+        async function addOneView(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            if (docItem.permissions[email].maxViews > 0) docItem.permissions[email].maxViews += 1;
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
+            showToast(`Đã cộng +1 lượt cho ${email}`, 'success');
+        }
+
+        async function resetViews(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            docItem.permissions[email].viewsUsed = 0;
+            docItem.permissions[email].devices = [];
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
+            showToast(`Đã đặt lại lượt xem & thiết bị của ${email}`, 'info');
+        }
+
+        async function toggleRevoke(email) {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            const p = docItem.permissions[email];
+            p.revoked = !p.revoked;
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
+            logSecurityEvent(getAdminConfig().email, docItem.title, p.revoked ? 'warning' : 'info', p.revoked ? `Thu hồi quyền ${email}` : `Cấp lại quyền ${email}`);
+        }
+
+        async function killSwitchAll() {
+            const docItem = documents.find(d => d.id === currentManageDocId);
+            if (!docItem) return;
+            Object.keys(docItem.permissions || {}).forEach(em => { docItem.permissions[em].revoked = true; });
+            persistMetadata();
+            if (supabaseClient && (docItem.syncedCloud || docItem.source === 'supabase_storage' || docItem.source === 'cloud_url')) {
+                await upsertDocToSupabase(docItem);
+            }
+            renderPermList(); renderDocuments();
+            logSecurityEvent(getAdminConfig().email, docItem.title, 'critical', 'Kích hoạt Kill-switch thu hồi toàn bộ quyền xem');
+            showToast('Đã kích hoạt Kill-switch khóa toàn bộ quyền!', 'error');
+        }
+
+        // ==================== 11. CỔNG KHÁCH HÀNG (?doc=... / ?share=...) ====================
+        async function openClientGate(docId, shareToken) {
+            const gate = document.getElementById('view-client-gate');
+            gate.classList.remove('hidden');
+            gate.classList.add('flex');
+            const errEl = document.getElementById('client-auth-error');
+            errEl.classList.add('hidden');
+
+            if (shareToken) {
+                try {
+                    const decoded = JSON.parse(decodeURIComponent(escape(atob(shareToken))));
+                    currentClientDoc = {
+                        id: decoded.id || ('share-' + Date.now()),
+                        title: decoded.title || 'Tài liệu bảo mật',
+                        type: decoded.type || 'pdf',
+                        source: 'cloud_url',
+                        cloudUrl: decoded.url,
+                        isPortableShare: true,
+                        portableRule: decoded
+                    };
+                    document.getElementById('client-gate-doc-title').textContent = currentClientDoc.title;
+                    document.getElementById('client-gate-doc-meta').textContent = 'Tài liệu Cloud Stream • Yêu cầu xác thực Gmail';
+                    document.getElementById('client-pin-wrap').classList.toggle('hidden', !decoded.pin);
+                    if (decoded.email) document.getElementById('client-auth-email').value = decoded.email;
+                } catch (_) {
+                    document.getElementById('client-gate-doc-title').textContent = 'Liên kết chia sẻ không hợp lệ';
+                    errEl.textContent = 'Liên kết tài liệu bị hỏng hoặc đã thay đổi.';
+                    errEl.classList.remove('hidden');
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            document.getElementById('client-gate-doc-title').textContent = 'Đang tải thông tin tài liệu...';
+            document.getElementById('client-gate-doc-meta').textContent = supabaseClient
+                ? 'Đang xác minh trên máy chủ đám mây Supabase...'
+                : 'Đang kiểm tra bộ nhớ cục bộ...';
+
+            let found = null;
+            if (supabaseClient) {
+                found = await fetchDocFromSupabase(docId);
+            }
+            if (!found) {
+                found = documents.find(d => d.id === docId) || null;
+            }
+
+            if (!found) {
+                currentClientDoc = null;
+                document.getElementById('client-gate-doc-title').textContent = 'Không tìm thấy tài liệu';
+                document.getElementById('client-gate-doc-meta').textContent = 'Tài liệu chưa được đồng bộ lên đám mây hoặc đã bị xóa.';
+                errEl.textContent = 'Không tìm thấy mã tài liệu này trên hệ thống.';
+                errEl.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            currentClientDoc = found;
+            if (Array.isArray(found.layers) && found.layers.length >= 9) {
+                securityLayers = mergeSecurityLayers(found.layers);
+            }
+            document.getElementById('client-gate-doc-title').textContent = found.title;
+            document.getElementById('client-gate-doc-meta').textContent = `${found.type.toUpperCase()} • ${found.sizeLabel || ''} ${found.syncedCloud ? '• Đồng bộ đám mây' : ''}`;
+            const hasAnyPin = Object.values(found.permissions || {}).some(p => p.pin);
+            document.getElementById('client-pin-wrap').classList.toggle('hidden', !hasAnyPin);
+            lucide.createIcons();
+        }
+
+        document.getElementById('client-auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('client-auth-error');
+            errEl.classList.add('hidden');
+            if (!currentClientDoc) return;
+
+            const email = document.getElementById('client-auth-email').value.trim().toLowerCase();
+            const pinInput = document.getElementById('client-auth-pin').value.trim();
+
+            // Xử lý link di động ?share=...
+            if (currentClientDoc.isPortableShare) {
+                const rule = currentClientDoc.portableRule;
+                if (rule.email && rule.email.toLowerCase() !== email) {
+                    errEl.textContent = 'Địa chỉ Gmail này không khớp với người được cấp quyền.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (rule.pin && rule.pin !== pinInput) {
+                    errEl.textContent = 'Mã PIN bảo mật không chính xác.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (rule.expiry && new Date() > new Date(rule.expiry + 'T23:59:59')) {
+                    errEl.textContent = `Tài liệu đã hết hạn truy cập (${rule.expiry}).`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                const localKey = `docshield_share_views_${currentClientDoc.id}_${email}`;
+                const used = parseInt(localStorage.getItem(localKey) || '0', 10);
+                if (isLayerOn('viewLimit') && rule.maxViews > 0 && used >= rule.maxViews) {
+                    errEl.textContent = `Bạn đã dùng hết ${used}/${rule.maxViews} lượt xem cho phép.`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                localStorage.setItem(localKey, String(used + 1));
+                const quotaLabel = rule.maxViews > 0 ? `Lượt ${used + 1}/${rule.maxViews}` : 'Không giới hạn';
+                launchSecureViewer(currentClientDoc, email, quotaLabel, false);
+                return;
+            }
+
+            // Nếu đang dùng Supabase: đọc lại dữ liệu mới nhất ngay trước khi xác thực để chống lách lượt / nhận lệnh thu hồi tức thì
+            if (supabaseClient && (currentClientDoc.syncedCloud || currentClientDoc.source === 'supabase_storage')) {
+                const fresh = await fetchDocFromSupabase(currentClientDoc.id);
+                if (!fresh) {
+                    errEl.textContent = 'Tài liệu đã bị Quản trị viên gỡ bỏ.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                currentClientDoc = fresh;
+                if (Array.isArray(fresh.layers) && fresh.layers.length >= 9) {
+                    securityLayers = mergeSecurityLayers(fresh.layers);
+                }
+            }
+
+            // Xử lý tài liệu trong kho (?doc=...)
+            const perm = (currentClientDoc.permissions || {})[email];
+            if (!perm) {
+                logSecurityEvent(email, currentClientDoc.title, 'warning', 'Từ chối truy cập: Gmail chưa được cấp quyền');
+                errEl.textContent = `Gmail ${email} không nằm trong danh sách được phép xem tài liệu này.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (isLayerOn('instantRevoke') && perm.revoked) {
+                logSecurityEvent(email, currentClientDoc.title, 'critical', 'Cố mở tài liệu đã bị thu hồi quyền');
+                errEl.textContent = 'Quyền xem tài liệu này đã bị Quản trị viên thu hồi.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (perm.expiry && new Date() > new Date(perm.expiry + 'T23:59:59')) {
+                errEl.textContent = `Liên kết đã hết hạn vào ngày ${perm.expiry}.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (perm.pin && perm.pin !== pinInput) {
+                errEl.textContent = 'Mã PIN mở tài liệu không chính xác.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (isLayerOn('deviceLimit')) {
+                const devices = perm.devices || [];
+                if (!devices.includes(CLIENT_DEVICE_ID)) {
+                    if (perm.maxDevices > 0 && devices.length >= perm.maxDevices) {
+                        logSecurityEvent(email, currentClientDoc.title, 'critical', `Chặn thiết bị lạ ${CLIENT_DEVICE_ID} (vượt giới hạn ${perm.maxDevices} thiết bị)`);
+                        errEl.textContent = `Tài khoản đã đạt giới hạn tối đa ${perm.maxDevices} thiết bị cho phép.`;
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    devices.push(CLIENT_DEVICE_ID);
+                    perm.devices = devices;
+                }
+            }
+            if (isLayerOn('viewLimit') && perm.maxViews > 0 && perm.viewsUsed >= perm.maxViews) {
+                logSecurityEvent(email, currentClientDoc.title, 'warning', `Hết lượt xem (${perm.viewsUsed}/${perm.maxViews})`);
+                errEl.textContent = `Bạn đã sử dụng hết ${perm.viewsUsed}/${perm.maxViews} lượt xem được cấp.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            perm.viewsUsed = (perm.viewsUsed || 0) + 1;
+            if (supabaseClient && (currentClientDoc.syncedCloud || currentClientDoc.source === 'supabase_storage' || currentClientDoc.source === 'cloud_url')) {
+                await upsertDocToSupabase(currentClientDoc);
+            } else {
+                persistMetadata();
+            }
+            const quotaLabel = perm.maxViews > 0 ? `Lượt ${perm.viewsUsed}/${perm.maxViews}` : `Lượt ${perm.viewsUsed} (∞)`;
+            logSecurityEvent(email, currentClientDoc.title, 'info', `Khách hàng mở xem tài liệu (${quotaLabel})`);
+            launchSecureViewer(currentClientDoc, email, quotaLabel, false);
+        });
+
+        function adminPreviewDoc(docId) {
+            const docItem = documents.find(d => d.id === docId);
+            if (!docItem) return;
+            const adminEmail = getAdminConfig().email;
+            logSecurityEvent(adminEmail, docItem.title, 'info', 'Quản trị viên mở xem trước tài liệu');
+            launchSecureViewer(docItem, adminEmail, 'Xem trước (Admin)', true);
+        }
+
+        // ==================== 12. ĐỘNG CƠ XEM PDF/WORD TIẾT KIỆM RAM ====================
+        async function launchSecureViewer(docItem, viewerEmail, quotaLabel, isAdminPreview) {
+            currentViewingDoc = docItem;
+            activeViewerUser = {
+                email: viewerEmail,
+                sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+                quotaLabel: quotaLabel || '',
+                isAdminPreview
+            };
+            const adminSecControls = document.getElementById('admin-viewer-security-controls');
+            if (adminSecControls) {
+                adminSecControls.classList.toggle('hidden', !isAdminPreview);
+                adminSecControls.classList.toggle('flex', Boolean(isAdminPreview));
+            }
+            currentZoom = 1.0;
+            spotlightActive = false;
+            strictFocusActive = isLayerOn('antiRecording');
+            mobileShieldActive = isLayerOn('mobileShield') && IS_TOUCH_DEVICE;
+            isTouchHolding = false;
+            updateStrictFocusBtn();
+            updateMobileShieldUI();
+            toggleZoomPanel(true);
+
+            document.getElementById('spotlight-overlay').classList.add('hidden');
+            updateZoomUI();
+            document.getElementById('viewer-title').textContent = docItem.title;
+            document.getElementById('viewer-quota-badge').textContent = quotaLabel;
+
+            const viewer = document.getElementById('secure-viewer');
+            viewer.classList.remove('hidden');
+            viewer.classList.add('flex');
+            lucide.createIcons();
+
+            if (isLayerOn('watermark')) {
+                document.getElementById('watermark-container').classList.remove('hidden');
+                document.getElementById('forensic-floater').classList.remove('hidden');
+                startDynamicWatermark(quotaLabel);
+                startForensicFloater(quotaLabel);
+            } else {
+                document.getElementById('watermark-container').classList.add('hidden');
+                document.getElementById('forensic-floater').classList.add('hidden');
+            }
+
+            startDevToolsWatcher();
+
+            const loading = document.getElementById('viewer-loading');
+            const loadingText = document.getElementById('viewer-loading-text');
+            const pdfContainer = document.getElementById('pdf-viewer-container');
+            const docxContainer = document.getElementById('docx-viewer-container');
+            const pdfControls = document.getElementById('pdf-controls');
+
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            try {
+                if (docItem.type === 'pdf') {
+                    docxContainer.classList.add('hidden');
+                    pdfContainer.classList.remove('hidden');
+                    pdfControls.classList.remove('hidden');
+                    pdfControls.classList.add('flex');
+
+                    let pdfSourceUrl = null;
+                    if (docItem.source === 'cloud_url' || docItem.source === 'supabase_storage') {
+                        loadingText.textContent = docItem.source === 'supabase_storage'
+                            ? 'Đang tải luồng bảo mật từ Supabase Cloud...'
+                            : 'Đang kết nối luồng Cloud PDF Stream...';
+                        pdfSourceUrl = docItem.cloudUrl;
+                    } else {
+                        loadingText.textContent = 'Đang nạp tệp nhị phân từ IndexedDB...';
+                        const blob = await getBinaryFromIDB(docItem.id);
+                        if (!blob) throw new Error('Không tìm thấy tệp nhị phân trong IndexedDB.');
+                        activeObjectUrl = URL.createObjectURL(blob);
+                        pdfSourceUrl = activeObjectUrl;
+                    }
+
+                    const loadingTask = pdfjsLib.getDocument({
+                        url: pdfSourceUrl,
+                        disableAutoFetch: true,
+                        disableStream: false
+                    });
+                    pdfDocInstance = await loadingTask.promise;
+                    totalPdfPages = pdfDocInstance.numPages;
+                    currentPdfPage = 1;
+                    document.getElementById('pdf-total-pages').textContent = totalPdfPages;
+                    document.getElementById('pdf-page-input').max = totalPdfPages;
+                    const firstPage = await pdfDocInstance.getPage(1);
+                    const baseVp = firstPage.getViewport({ scale: 1.0 });
+                    pdfBaseWidth = baseVp.width;
+                    pdfBaseHeight = baseVp.height;
+                    const availW = Math.max(260, document.getElementById('viewer-scroll-area').clientWidth - 32);
+                    currentZoom = pdfBaseWidth > availW
+                        ? Math.max(0.5, Math.min(1.0, Math.floor((availW / pdfBaseWidth) * 100) / 100))
+                        : 1.0;
+                    updateZoomUI();
+                    await renderSinglePdfPage(1);
+                } else {
+                    pdfContainer.classList.add('hidden');
+                    pdfControls.classList.add('hidden');
+                    pdfControls.classList.remove('flex');
+                    docxContainer.classList.remove('hidden');
+
+                    const availW = Math.max(280, document.getElementById('viewer-scroll-area').clientWidth - 32);
+                    docxBaseWidth = Math.min(768, availW);
+                    currentZoom = 1.0;
+                    applyDocxZoomStyles();
+                    updateZoomUI();
+
+                    if (docItem.source === 'sample_html') {
+                        docxContainer.innerHTML = docItem.htmlContent;
+                    } else if (docItem.source === 'supabase_storage' || docItem.source === 'cloud_url') {
+                        loadingText.textContent = 'Đang tải và chuyển đổi tài liệu Word từ Cloud...';
+                        const resp = await fetch(docItem.cloudUrl);
+                        if (!resp.ok) throw new Error('Không thể tải tệp Word từ máy chủ đám mây.');
+                        const arrayBuffer = await resp.arrayBuffer();
+                        const result = await mammoth.convertToHtml({ arrayBuffer });
+                        docxContainer.innerHTML = result.value || '<p>Tài liệu trống.</p>';
+                    } else {
+                        loadingText.textContent = 'Đang chuyển đổi tài liệu Word (.docx)...';
+                        const blob = await getBinaryFromIDB(docItem.id);
+                        if (!blob) throw new Error('Không tìm thấy tệp Word trong IndexedDB.');
+                        const arrayBuffer = await blob.arrayBuffer();
+                        const result = await mammoth.convertToHtml({ arrayBuffer });
+                        docxContainer.innerHTML = result.value || '<p>Tài liệu trống.</p>';
+                    }
+                }
+            } catch (err) {
+                showToast('Không thể mở tài liệu: ' + err.message, 'error');
+                closeViewer();
+            } finally {
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+            }
+        }
+
+        async function renderSinglePdfPage(pageNum) {
+            if (!pdfDocInstance) return;
+            if (activeRenderTask) {
+                try { activeRenderTask.cancel(); } catch (_) {}
+                activeRenderTask = null;
+            }
+            const page = await pdfDocInstance.getPage(pageNum);
+            const baseViewport = page.getViewport({ scale: 1.0 });
+            pdfBaseWidth = baseViewport.width;
+            pdfBaseHeight = baseViewport.height;
+
+            // Tính tỷ lệ vẽ độ phân giải cao để chữ luôn sắc nét khi phóng to tới 300%
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const maxDim = Math.max(pdfBaseWidth, pdfBaseHeight, 1);
+            const maxSafeScale = 3600 / maxDim;
+            const renderScale = Math.min(Math.max(1.5, currentZoom * dpr), maxSafeScale);
+
+            const viewport = page.getViewport({ scale: renderScale });
+            const canvas = document.getElementById('pdf-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            canvas.style.width = `${Math.round(pdfBaseWidth * currentZoom)}px`;
+            canvas.style.height = `${Math.round(pdfBaseHeight * currentZoom)}px`;
+
+            activeRenderTask = page.render({ canvasContext: ctx, viewport });
+            try {
+                await activeRenderTask.promise;
+                if (isLayerOn('watermark')) {
+                    bakeWatermarkOnPdfCanvas(canvas);
+                }
+            } catch (err) {
+                if (err.name !== 'RenderingCancelledException') console.error(err);
+            } finally {
+                activeRenderTask = null;
+            }
+            document.getElementById('pdf-page-input').value = pageNum;
+        }
+
+        // Khắc Watermark đậm trực tiếp lên từng pixel trang PDF (chống cắt ảnh / chống chụp bằng điện thoại khác)
+        function bakeWatermarkOnPdfCanvas(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const emailTxt = activeViewerUser.email || 'HUCESUPPORTER PROTECTED';
+            const nowStr = new Date().toLocaleString('vi-VN');
+            const metaTxt = `${CLIENT_DEVICE_ID} • ${activeViewerUser.quotaLabel || 'CHỈ XEM'} • ${nowStr}`;
+
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-28 * Math.PI / 180);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const stepX = Math.max(270, Math.floor(w / 2.2));
+            const stepY = Math.max(155, Math.floor(h / 5.2));
+
+            for (let y = -h; y <= h; y += stepY) {
+                for (let x = -w; x <= w; x += stepX) {
+                    ctx.font = '700 15px Inter, system-ui, sans-serif';
+                    ctx.fillStyle = 'rgba(190, 18, 60, 0.25)';
+                    ctx.fillText(emailTxt, x, y - 9);
+
+                    ctx.font = '600 11px ui-monospace, SFMono-Regular, monospace';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.23)';
+                    ctx.fillText(metaTxt, x, y + 9);
+                }
+            }
+            ctx.restore();
+
+            // Thanh truy vết Forensic khắc cứng ở mép trên & dưới từng trang PDF
+            ctx.save();
+            ctx.fillStyle = 'rgba(190, 18, 60, 0.12)';
+            ctx.fillRect(0, 0, w, 26);
+            ctx.fillRect(0, h - 26, w, 26);
+            ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+            ctx.fillStyle = 'rgba(159, 18, 57, 0.90)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const bannerTxt = `CHỈ XEM • ${emailTxt} • ${CLIENT_DEVICE_ID} • ${activeViewerUser.sessionId} • ${nowStr}`;
+            ctx.fillText(bannerTxt, w / 2, 13, w - 16);
+            ctx.fillText(bannerTxt, w / 2, h - 13, w - 16);
+            ctx.restore();
+        }
+
+        function changePdfPage(delta) {
+            const next = currentPdfPage + delta;
+            if (next < 1 || next > totalPdfPages) return;
+            currentPdfPage = next;
+            renderSinglePdfPage(currentPdfPage);
+        }
+
+        function jumpToPdfPage(val) {
+            let num = parseInt(val, 10);
+            if (isNaN(num)) num = currentPdfPage;
+            currentPdfPage = Math.max(1, Math.min(totalPdfPages, num));
+            renderSinglePdfPage(currentPdfPage);
+        }
+
+        // ==================== HỆ THỐNG ĐIỀU KHIỂN ZOOM (50% - 300%, SẮC NÉT, PINCH & WHEEL) ====================
+        function toggleZoomPanel(forceState) {
+            zoomPanelExpanded = typeof forceState === 'boolean' ? forceState : !zoomPanelExpanded;
+            const panel = document.getElementById('zoom-control-panel');
+            const mini = document.getElementById('zoom-panel-minimized');
+            if (panel) panel.classList.toggle('hidden', !zoomPanelExpanded);
+            if (mini) mini.classList.toggle('hidden', zoomPanelExpanded);
+            lucide.createIcons();
+        }
+
+        function updateZoomUI() {
+            const pct = Math.round(currentZoom * 100);
+            const pctStr = `${pct}%`;
+            const topEl = document.getElementById('zoom-level');
+            const panelEl = document.getElementById('zoom-panel-pct');
+            const miniEl = document.getElementById('zoom-mini-pct');
+            const sliderEl = document.getElementById('zoom-range-slider');
+
+            if (topEl) topEl.textContent = pctStr;
+            if (panelEl) panelEl.textContent = pctStr;
+            if (miniEl) miniEl.textContent = pctStr;
+            if (sliderEl) sliderEl.value = String(Math.min(300, Math.max(50, pct)));
+
+            document.querySelectorAll('.zoom-preset-btn').forEach(btn => {
+                const val = parseFloat(btn.getAttribute('data-zoom'));
+                const isActive = Math.abs(val - currentZoom) < 0.03;
+                btn.className = isActive
+                    ? 'zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-600 text-white border border-indigo-600 shrink-0 transition'
+                    : 'zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition';
+            });
+        }
+
+        function applyDocxZoomStyles() {
+            const docxEl = document.getElementById('docx-viewer-container');
+            if (!docxEl) return;
+            docxEl.style.width = `${Math.round(docxBaseWidth * currentZoom)}px`;
+            docxEl.style.fontSize = `${(15 * currentZoom).toFixed(2)}px`;
+        }
+
+        function setZoomLevel(targetZoom, rerenderNow = false) {
+            const clamped = Math.min(3.0, Math.max(0.5, Math.round(targetZoom * 100) / 100));
+            currentZoom = clamped;
+            updateZoomUI();
+
+            if (!currentViewingDoc) return;
+
+            if (currentViewingDoc.type === 'pdf') {
+                const canvas = document.getElementById('pdf-canvas');
+                if (canvas) {
+                    canvas.style.width = `${Math.round(pdfBaseWidth * currentZoom)}px`;
+                    canvas.style.height = `${Math.round(pdfBaseHeight * currentZoom)}px`;
+                }
+                clearTimeout(zoomRenderTimer);
+                if (rerenderNow) {
+                    renderSinglePdfPage(currentPdfPage);
+                } else {
+                    // Trì hoãn nhẹ 160ms khi kéo thanh trượt hoặc chụm tay để mượt 60fps rồi vẽ lại chữ sắc nét
+                    zoomRenderTimer = setTimeout(() => {
+                        if (currentViewingDoc && currentViewingDoc.type === 'pdf') {
+                            renderSinglePdfPage(currentPdfPage);
+                        }
+                    }, 160);
+                }
+            } else {
+                applyDocxZoomStyles();
+            }
+        }
+
+        function handleZoomSliderInput(val) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num)) setZoomLevel(num / 100, false);
+        }
+
+        function handleZoomSliderCommit(val) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num)) setZoomLevel(num / 100, true);
+        }
+
+        function changeZoom(delta) {
+            setZoomLevel(currentZoom + delta, false);
+        }
+
+        function fitToWidth() {
+            const scrollArea = document.getElementById('viewer-scroll-area');
+            if (!scrollArea || !currentViewingDoc) return;
+            const availW = Math.max(260, scrollArea.clientWidth - 36);
+            if (currentViewingDoc.type === 'pdf') {
+                setZoomLevel(availW / Math.max(pdfBaseWidth, 1), true);
+            } else {
+                setZoomLevel(availW / Math.max(docxBaseWidth, 1), true);
+            }
+        }
+
+        function fitToPage() {
+            const scrollArea = document.getElementById('viewer-scroll-area');
+            if (!scrollArea || !currentViewingDoc) return;
+            const availW = Math.max(260, scrollArea.clientWidth - 36);
+            const availH = Math.max(280, scrollArea.clientHeight - 160);
+            if (currentViewingDoc.type === 'pdf') {
+                const scaleW = availW / Math.max(pdfBaseWidth, 1);
+                const scaleH = availH / Math.max(pdfBaseHeight, 1);
+                setZoomLevel(Math.min(scaleW, scaleH), true);
+            } else {
+                setZoomLevel(0.85, true);
+            }
+        }
+
+        function fitToScreen() {
+            fitToWidth();
+        }
+
+        async function closeViewer() {
+            currentViewingDoc = null;
+            spotlightActive = false;
+            mobileShieldActive = false;
+            isTouchHolding = false;
+            clearInterval(watermarkTimer);
+            clearInterval(forensicTimer);
+            clearInterval(devToolsCheckTimer);
+            clearTimeout(zoomRenderTimer);
+
+            if (activeRenderTask) { try { activeRenderTask.cancel(); } catch (_) {} activeRenderTask = null; }
+            if (pdfDocInstance) { try { await pdfDocInstance.destroy(); } catch (_) {} pdfDocInstance = null; }
+            if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
+
+            const canvas = document.getElementById('pdf-canvas');
+            canvas.width = 0; canvas.height = 0;
+            canvas.style.width = ''; canvas.style.height = '';
+            const docxEl = document.getElementById('docx-viewer-container');
+            docxEl.innerHTML = '';
+            docxEl.style.width = '';
+            docxEl.style.fontSize = '';
+
+            document.getElementById('secure-viewer').classList.add('hidden');
+            document.getElementById('secure-viewer').classList.remove('flex');
+            document.getElementById('spotlight-overlay').classList.add('hidden');
+            document.getElementById('mobile-touch-shield').classList.add('hidden');
+        }
+
+        // ==================== 13. BẢO MẬT 10 LỚP, WATERMARK, CHỐNG CHỤP PC & DI ĐỘNG ====================
+        function renderSecurityLayers() {
+            const activeCount = securityLayers.filter(l => l.enabled).length;
+            document.getElementById('layers-active-badge').textContent = `${activeCount}/${securityLayers.length} BẬT`;
+            const grid = document.getElementById('security-layers-grid');
+            grid.innerHTML = securityLayers.map(layer => `
+                <div class="p-4 rounded-xl border ${layer.enabled ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50 opacity-75'} transition flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg ${layer.enabled ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-slate-200 text-slate-500'} flex items-center justify-center">
+                                    <i data-lucide="${layer.icon}" class="w-4 h-4"></i>
+                                </span>
+                                <span class="font-bold text-slate-900 text-xs">Lớp ${layer.num}: ${layer.title}</span>
+                            </div>
+                            <button onclick="toggleSecurityLayer('${layer.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${layer.enabled ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-slate-200 text-slate-600 border border-slate-300'}">
+                                ${layer.enabled ? 'ĐANG BẬT' : 'ĐÃ TẮT'}
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${layer.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleSecurityLayer(id) {
+            const layer = securityLayers.find(l => l.id === id);
+            if (!layer) return;
+            layer.enabled = !layer.enabled;
+            persistLayers();
+            renderSecurityLayers();
+            if (supabaseClient) {
+                documents.filter(d => d.syncedCloud || d.source === 'supabase_storage' || d.source === 'cloud_url')
+                    .forEach(d => upsertDocToSupabase(d));
+            }
+            showToast(`Đã ${layer.enabled ? 'BẬT' : 'TẮT'} ${layer.title}`, layer.enabled ? 'success' : 'warning');
+        }
+
+        function toggleSpotlight() {
+            if (!activeViewerUser.isAdminPreview) return;
+            spotlightActive = !spotlightActive;
+            document.getElementById('spotlight-overlay').classList.toggle('hidden', !spotlightActive);
+        }
+
+        function toggleStrictFocus() {
+            if (!activeViewerUser.isAdminPreview) return;
+            strictFocusActive = !strictFocusActive;
+            updateStrictFocusBtn();
+        }
+
+        function updateStrictFocusBtn() {
+            const btn = document.getElementById('strict-focus-btn');
+            btn.className = strictFocusActive
+                ? 'px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition'
+                : 'px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition';
+            btn.innerHTML = `<i data-lucide="video-off" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Chống quay: ${strictFocusActive ? 'BẬT' : 'TẮT'}</span>`;
+            lucide.createIcons();
+        }
+
+        // ==================== CƠ CHẾ CHỐNG CHỤP DI ĐỘNG (CHẠM GIỮ ĐỂ ĐỌC & CHẶN 3 NGÓN) ====================
+        function setMobileShieldPeek(clientY) {
+            const shield = document.getElementById('mobile-touch-shield');
+            const hint = document.getElementById('mobile-shield-hint');
+            if (!shield || !mobileShieldActive) return;
+            isTouchHolding = true;
+            const rect = shield.getBoundingClientRect();
+            const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+            shield.style.setProperty('--touch-y', `${relY}px`);
+            shield.classList.remove('mobile-shield-locked');
+            shield.classList.add('mobile-shield-peeking');
+            if (hint) hint.classList.add('hidden');
+        }
+
+        function lockMobileShieldImmediately() {
+            isTouchHolding = false;
+            const shield = document.getElementById('mobile-touch-shield');
+            const hint = document.getElementById('mobile-shield-hint');
+            if (!shield || !mobileShieldActive) return;
+            shield.classList.remove('mobile-shield-peeking');
+            shield.classList.add('mobile-shield-locked');
+            if (hint) hint.classList.remove('hidden');
+        }
+
+        function toggleMobileShield() {
+            // Khóa không cho khách hàng tự tắt khi đang mở trên điện thoại và Admin đã bật Lớp 10
+            if (IS_TOUCH_DEVICE && !activeViewerUser.isAdminPreview && isLayerOn('mobileShield')) {
+                showToast('Chế độ chống chụp di động đang được Quản trị viên khóa bắt buộc!', 'warning');
+                return;
+            }
+            mobileShieldActive = !mobileShieldActive;
+            isTouchHolding = false;
+            updateMobileShieldUI();
+            showToast(mobileShieldActive
+                ? 'Đã BẬT Rèm chống chụp di động (Chạm giữ để đọc)'
+                : 'Đã TẮT Rèm chống chụp di động', mobileShieldActive ? 'success' : 'info');
+        }
+
+        function updateMobileShieldUI() {
+            const shield = document.getElementById('mobile-touch-shield');
+            const hint = document.getElementById('mobile-shield-hint');
+            const btn = document.getElementById('mobile-shield-btn');
+
+            if (mobileShieldActive) {
+                shield.classList.remove('hidden', 'mobile-shield-peeking');
+                shield.classList.add('mobile-shield-locked');
+                hint.classList.remove('hidden');
+            } else {
+                shield.classList.add('hidden');
+                shield.classList.remove('mobile-shield-peeking', 'mobile-shield-locked');
+            }
+
+            if (btn) {
+                const lockedForClient = IS_TOUCH_DEVICE && !activeViewerUser.isAdminPreview && isLayerOn('mobileShield');
+                btn.className = mobileShieldActive
+                    ? 'px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-300 text-xs font-semibold flex items-center gap-1.5 transition'
+                    : 'px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition';
+                btn.innerHTML = `<i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Rèm Mobile: ${mobileShieldActive ? (lockedForClient ? 'KHÓA' : 'BẬT') : 'TẮT'}</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // Điều khiển Rèm chạm giữ để đọc & Chụm 2 ngón phóng to/thu nhỏ trên vùng xem tài liệu
+        const scrollAreaEl = document.getElementById('viewer-scroll-area');
+        function getTouchDistance(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+
+        scrollAreaEl.addEventListener('touchstart', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.touches.length >= 3) {
+                lockMobileShieldImmediately();
+                triggerBlackout('Phát hiện cử chỉ 3 ngón tay chụp màn hình di động.', 'critical');
+                return;
+            }
+            if (e.touches.length === 2) {
+                pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+                pinchStartZoom = currentZoom;
+                if (mobileShieldActive) {
+                    setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
+                }
+                return;
+            }
+            if (mobileShieldActive && e.touches.length === 1) {
+                setMobileShieldPeek(e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        scrollAreaEl.addEventListener('touchmove', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.touches.length >= 3) {
+                lockMobileShieldImmediately();
+                triggerBlackout('Phát hiện cử chỉ vuốt 3 ngón chụp màn hình di động.', 'critical');
+                return;
+            }
+            if (e.touches.length === 2 && pinchStartDist > 0) {
+                e.preventDefault();
+                const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                setZoomLevel(pinchStartZoom * (dist / pinchStartDist), false);
+                if (mobileShieldActive) {
+                    setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
+                }
+                return;
+            }
+            if (mobileShieldActive && e.touches.length === 1) {
+                setMobileShieldPeek(e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        ['touchend', 'touchcancel'].forEach(evtName => {
+            scrollAreaEl.addEventListener(evtName, (e) => {
+                if (!e.touches || e.touches.length < 2) {
+                    pinchStartDist = 0;
+                }
+                if (!mobileShieldActive) return;
+                if (!e.touches || e.touches.length === 0) {
+                    lockMobileShieldImmediately();
+                }
+            }, { passive: true });
+        });
+
+        // Hỗ trợ Ctrl + Cuộn chuột (hoặc chụm trackpad) trên máy tính để phóng to / thu nhỏ
+        scrollAreaEl.addEventListener('wheel', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                changeZoom(e.deltaY < 0 ? 0.12 : -0.12);
+            }
+        }, { passive: false });
+
+        // Hỗ trợ Admin giữ chuột trái trên máy tính để kiểm thử chế độ Rèm Mobile
+        scrollAreaEl.addEventListener('mousedown', (e) => {
+            if (!mobileShieldActive || !currentViewingDoc) return;
+            setMobileShieldPeek(e.clientY);
+        });
+        scrollAreaEl.addEventListener('mousemove', (e) => {
+            if (!mobileShieldActive || !isTouchHolding || !currentViewingDoc) return;
+            setMobileShieldPeek(e.clientY);
+        });
+        ['mouseup', 'mouseleave'].forEach(evtName => {
+            window.addEventListener(evtName, () => {
+                if (mobileShieldActive && isTouchHolding) lockMobileShieldImmediately();
+            });
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!spotlightActive) return;
+            const ov = document.getElementById('spotlight-overlay');
+            ov.style.setProperty('--mouse-x', `${e.clientX}px`);
+            ov.style.setProperty('--mouse-y', `${e.clientY}px`);
+        });
+
+        function startDynamicWatermark(quotaLabel) {
+            const container = document.getElementById('watermark-container');
+            const update = () => {
+                const now = new Date().toLocaleTimeString('vi-VN');
+                let html = '';
+                for (let i = 0; i < 18; i++) {
+                    html += `
+                        <div class="watermark-item">
+                            <span>${activeViewerUser.email} • ${CLIENT_DEVICE_ID}</span>
+                            <span style="font-size:10px;opacity:0.85;">${quotaLabel} • ${now} • ${activeViewerUser.sessionId}</span>
+                        </div>
+                    `;
+                }
+                container.innerHTML = html;
+            };
+            update();
+            clearInterval(watermarkTimer);
+            watermarkTimer = setInterval(update, 1000);
+        }
+
+        function startForensicFloater(quotaLabel) {
+            const el = document.getElementById('forensic-floater');
+            const move = () => {
+                el.style.top = `${10 + Math.floor(Math.random() * 75)}%`;
+                el.style.left = `${8 + Math.floor(Math.random() * 52)}%`;
+                el.textContent = `FORENSIC: ${activeViewerUser.email} | ${CLIENT_DEVICE_ID} | ${quotaLabel} | ${new Date().toLocaleTimeString('vi-VN')}`;
+            };
+            move();
+            clearInterval(forensicTimer);
+            forensicTimer = setInterval(move, 2800);
+        }
+
+        function startDevToolsWatcher() {
+            clearInterval(devToolsCheckTimer);
+            devToolsCheckTimer = setInterval(() => {
+                if (!currentViewingDoc || !isLayerOn('antiRecording')) return;
+                if (window.outerWidth - window.innerWidth > 180 || window.outerHeight - window.innerHeight > 180) {
+                    triggerBlackout('Phát hiện dấu hiệu mở DevTools / Công cụ kiểm tra trình duyệt.', 'critical');
+                }
+            }, 1500);
+        }
+
+        function triggerBlackout(reason, severity = 'critical') {
+            if (!currentViewingDoc) return;
+            lockMobileShieldImmediately();
+            const shield = document.getElementById('blackout-shield');
+            if (!shield.classList.contains('hidden')) return;
+            document.getElementById('blackout-reason').textContent = reason;
+            shield.classList.remove('hidden');
+            shield.classList.add('flex');
+            logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, severity, reason);
+        }
+
+        function dismissBlackout() {
+            const shield = document.getElementById('blackout-shield');
+            shield.classList.add('hidden');
+            shield.classList.remove('flex');
+        }
+
+        window.addEventListener('blur', () => {
+            if (isLayerOn('antiScreenshot')) triggerBlackout('Phát hiện mất tiêu điểm cửa sổ (nghi vấn chụp/quay màn hình).');
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isLayerOn('antiScreenshot')) triggerBlackout('Phát hiện chuyển tab khi đang xem tài liệu mật.');
+        });
+        document.addEventListener('mouseleave', () => {
+            if (currentViewingDoc && strictFocusActive && isLayerOn('antiRecording')) {
+                triggerBlackout('Strict Focus Lock: Con trỏ chuột rời khỏi vùng xem tài liệu.', 'warning');
+            }
+        });
+
+        ['copy', 'cut', 'selectstart'].forEach(evt => {
+            document.addEventListener(evt, (e) => {
+                if (currentViewingDoc && isLayerOn('blockCopy')) {
+                    e.preventDefault();
+                    if (evt !== 'selectstart') {
+                        logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', `Chặn thao tác ${evt.toUpperCase()}`);
+                        showToast('Không được phép sao chép nội dung!', 'warning');
+                    }
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!currentViewingDoc) return;
+            const key = e.key.toLowerCase();
+            if (currentViewingDoc.type === 'pdf' && document.activeElement.id !== 'pdf-page-input') {
+                if (e.key === 'ArrowRight') { e.preventDefault(); changePdfPage(1); return; }
+                if (e.key === 'ArrowLeft') { e.preventDefault(); changePdfPage(-1); return; }
+            }
+            if (document.activeElement.id !== 'pdf-page-input') {
+                if (e.key === '+' || e.key === '=') { e.preventDefault(); changeZoom(0.15); return; }
+                if (e.key === '-') { e.preventDefault(); changeZoom(-0.15); return; }
+                if (e.key === '0' && (e.ctrlKey || e.metaKey || !e.shiftKey)) { e.preventDefault(); setZoomLevel(1.0, true); return; }
+            }
+            if (e.key === 'PrintScreen' && isLayerOn('antiScreenshot')) {
+                e.preventDefault();
+                triggerBlackout('Phát hiện nhấn phím PrintScreen (Chụp ảnh màn hình).');
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && key === 'p' && isLayerOn('blockPrint')) {
+                e.preventDefault();
+                logSecurityEvent(activeViewerUser.email, currentViewingDoc.title, 'warning', 'Chặn phím tắt In (Ctrl+P)');
+                showToast('Chức năng in bị khóa!', 'warning');
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && ['s', 'c', 'x', 'a', 'u'].includes(key) && isLayerOn('blockCopy')) {
+                e.preventDefault();
+                showToast(`Thao tác Ctrl+${key.toUpperCase()} bị chặn!`, 'warning');
+                return;
+            }
+            if ((e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))) && isLayerOn('antiRecording')) {
+                e.preventDefault();
+                triggerBlackout('Phát hiện cố gắng mở DevTools.');
+            }
+        });
+
+        // ==================== 14. NHẬT KÝ BẢO MẬT & XUẤT CSV/JSON ====================
+        function logSecurityEvent(email, docTitle, severity, detail) {
+            const entry = {
+                id: 'log-' + Date.now() + Math.random().toString(16).slice(2, 5),
+                timestamp: new Date().toISOString(),
+                email: email || 'system',
+                deviceId: CLIENT_DEVICE_ID,
+                docTitle: docTitle || 'Hệ thống',
+                severity,
+                detail
+            };
+            auditLogs.unshift(entry);
+            persistLogs();
+            if (supabaseClient) {
+                insertLogToSupabase(entry);
+            }
+            if (!document.getElementById('view-admin-dashboard').classList.contains('hidden')) renderLogs();
+        }
+
+        function setLogFilter(filter) {
+            logFilter = filter;
+            ['all', 'info', 'warning', 'critical'].forEach(f => {
+                const btn = document.getElementById(`log-filter-${f}`);
+                if (!btn) return;
+                if (f === filter) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+                } else {
+                    const styleMap = {
+                        all: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                        info: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                        warning: 'bg-amber-50 text-amber-700 hover:bg-amber-100',
+                        critical: 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    };
+                    btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${styleMap[f]}`;
+                }
+            });
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const tbody = document.getElementById('logs-table-body');
+            if (!tbody) return;
+
+            const criticalCount = auditLogs.filter(l => l.severity === 'critical').length;
+            const alertBadge = document.getElementById('alert-count-badge');
+            if (alertBadge) {
+                alertBadge.textContent = criticalCount;
+                alertBadge.classList.toggle('hidden', criticalCount === 0);
+            }
+
+            const filtered = logFilter === 'all' ? auditLogs : auditLogs.filter(l => l.severity === logFilter);
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-500">Chưa có sự kiện nào trong mục này.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(log => {
+                const timeStr = new Date(log.timestamp).toLocaleString('vi-VN');
+                const sevMap = {
+                    info: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Thông tin</span>`,
+                    warning: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Cảnh báo</span>`,
+                    critical: `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Vi phạm</span>`
+                };
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">${timeStr}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900">${log.email}</div>
+                            <div class="text-[10px] font-mono text-slate-500">${log.deviceId || ''}</div>
+                        </td>
+                        <td class="py-3 px-4 text-slate-700 max-w-[200px] truncate" title="${log.docTitle}">${log.docTitle}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${sevMap[log.severity] || sevMap.info}</td>
+                        <td class="py-3 px-4 text-slate-700">${log.detail}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportLogsCSV() {
+            const headers = ['Timestamp', 'Email', 'DeviceID', 'Document', 'Severity', 'Detail'];
+            const rows = auditLogs.map(l => [
+                l.timestamp, l.email, l.deviceId || '', l.docTitle, l.severity, l.detail
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `docshield-logs-${Date.now()}.csv`);
+            showToast('Đã xuất nhật ký bảo mật định dạng CSV!', 'success');
+        }
+
+        function exportLogsJSON() {
+            const json = JSON.stringify(auditLogs, null, 2);
+            triggerDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), `docshield-logs-${Date.now()}.json`);
+            showToast('Đã xuất nhật ký bảo mật định dạng JSON!', 'success');
+        }
+
+        // ==================== 15. SUPABASE CLOUD ENGINE & CÀI ĐẶT TÀI KHOẢN ADMIN ====================
+        function getSupabaseConfig() {
+            const saved = JSON.parse(localStorage.getItem(SB_CONFIG_KEY) || 'null');
+            if (saved && saved.url && saved.anonKey) return saved;
+            if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+                return {
+                    url: DEFAULT_SUPABASE_URL,
+                    anonKey: DEFAULT_SUPABASE_ANON_KEY,
+                    bucket: DEFAULT_SUPABASE_BUCKET || 'docshield-files'
+                };
+            }
+            return null;
+        }
+
+        function initSupabaseFromStorage(overrideCfg = null) {
+            const cfg = overrideCfg || getSupabaseConfig();
+            if (!cfg || !cfg.url || !cfg.anonKey) return;
+            activeSupabaseCfg = cfg;
+            const urlInput = document.getElementById('sb-url');
+            if (urlInput && !overrideCfg) {
+                urlInput.value = cfg.url || '';
+                document.getElementById('sb-anon-key').value = cfg.anonKey || '';
+                document.getElementById('sb-bucket').value = cfg.bucket || 'docshield-files';
+            }
+            if (window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+                    const badge = document.getElementById('sb-conn-badge');
+                    const pill = document.getElementById('cloud-status-pill');
+                    if (badge) {
+                        badge.textContent = 'Đang kết nối';
+                        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    }
+                    if (pill) {
+                        pill.textContent = 'Supabase Cloud ON';
+                        pill.className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full';
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function mapRowToDoc(row) {
+            return {
+                id: row.id,
+                title: row.title,
+                type: row.type,
+                source: row.source,
+                cloudUrl: row.cloud_url || '',
+                storagePath: row.storage_path || '',
+                sizeLabel: row.size_label || '',
+                permissions: row.permissions || {},
+                layers: Array.isArray(row.layers) ? row.layers : [],
+                syncedCloud: true,
+                createdAt: row.created_at || new Date().toISOString()
+            };
+        }
+
+        async function upsertDocToSupabase(docItem) {
+            if (!supabaseClient) return false;
+            try {
+                const payload = {
+                    id: docItem.id,
+                    title: docItem.title,
+                    type: docItem.type,
+                    source: docItem.source,
+                    cloud_url: docItem.cloudUrl || null,
+                    storage_path: docItem.storagePath || null,
+                    size_label: docItem.sizeLabel || '',
+                    permissions: docItem.permissions || {},
+                    layers: securityLayers,
+                    created_at: docItem.createdAt || new Date().toISOString()
+                };
+                const { error } = await supabaseClient
+                    .from('docshield_docs')
+                    .upsert(payload, { onConflict: 'id' });
+                if (error) {
+                    console.error('Supabase upsert error:', error);
+                    return false;
+                }
+                docItem.syncedCloud = true;
+                return true;
+            } catch (err) {
+                console.error('Supabase upsert exception:', err);
+                return false;
+            }
+        }
+
+        async function fetchDocFromSupabase(docId) {
+            if (!supabaseClient) return null;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('docshield_docs')
+                    .select('*')
+                    .eq('id', docId)
+                    .maybeSingle();
+                if (error || !data) return null;
+                return mapRowToDoc(data);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function deleteDocFromSupabase(docItem) {
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient.from('docshield_docs').delete().eq('id', docItem.id);
+                if (docItem.storagePath && activeSupabaseCfg) {
+                    await supabaseClient.storage
+                        .from(activeSupabaseCfg.bucket || 'docshield-files')
+                        .remove([docItem.storagePath]);
+                }
+            } catch (err) {
+                console.error('Supabase delete error:', err);
+            }
+        }
+
+        async function insertLogToSupabase(entry) {
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient.from('docshield_logs').insert({
+                    id: entry.id,
+                    email: entry.email,
+                    device_id: entry.deviceId,
+                    doc_title: entry.docTitle,
+                    severity: entry.severity,
+                    detail: entry.detail,
+                    created_at: entry.timestamp
+                });
+            } catch (_) {}
+        }
+
+        async function syncFromSupabase(showNotify = true) {
+            if (!supabaseClient) {
+                if (showNotify) showToast('Chưa cấu hình Supabase. Hãy vào Tab 4 để kết nối.', 'warning');
+                return;
+            }
+            try {
+                const { data: cloudRows, error: docErr } = await supabaseClient
+                    .from('docshield_docs')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (docErr) throw docErr;
+
+                const cloudDocs = (cloudRows || []).map(mapRowToDoc);
+                const cloudIds = new Set(cloudDocs.map(d => d.id));
+                const localOnlyDocs = documents.filter(d => !d.syncedCloud && !cloudIds.has(d.id));
+                documents = [...cloudDocs, ...localOnlyDocs];
+                persistMetadata();
+                renderDocuments();
+                if (currentManageDocId) renderPermList();
+
+                const { data: logRows, error: logErr } = await supabaseClient
+                    .from('docshield_logs')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(200);
+
+                if (!logErr && Array.isArray(logRows)) {
+                    const cloudLogs = logRows.map(r => ({
+                        id: r.id,
+                        timestamp: r.created_at,
+                        email: r.email,
+                        deviceId: r.device_id,
+                        docTitle: r.doc_title,
+                        severity: r.severity,
+                        detail: r.detail
+                    }));
+                    const cloudLogIds = new Set(cloudLogs.map(l => l.id));
+                    const localOnlyLogs = auditLogs.filter(l => !cloudLogIds.has(l.id));
+                    auditLogs = [...cloudLogs, ...localOnlyLogs]
+                        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                        .slice(0, 300);
+                    persistLogs();
+                    renderLogs();
+                }
+
+                if (showNotify) showToast(`Đã đồng bộ ${cloudDocs.length} tài liệu & nhật ký từ Supabase!`, 'success');
+            } catch (err) {
+                if (showNotify) showToast('Lỗi đồng bộ Supabase: ' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('supabase-config-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cfg = {
+                url: document.getElementById('sb-url').value.trim(),
+                anonKey: document.getElementById('sb-anon-key').value.trim(),
+                bucket: document.getElementById('sb-bucket').value.trim() || 'docshield-files'
+            };
+            localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
+            initSupabaseFromStorage(cfg);
+            showToast('Đã lưu cấu hình Supabase! Đang đồng bộ...', 'success');
+            await syncFromSupabase(true);
+        });
+
+        async function testSupabaseConnection() {
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-anon-key').value.trim();
+            const bucket = document.getElementById('sb-bucket').value.trim() || 'docshield-files';
+            if (!url || !key) { showToast('Vui lòng nhập đầy đủ Project URL và Anon Key.', 'warning'); return; }
+            try {
+                const client = window.supabase.createClient(url, key);
+                const { error: dbErr } = await client.from('docshield_docs').select('id').limit(1);
+                if (dbErr) {
+                    showToast('Kết nối được Supabase nhưng chưa chạy mã SQL tạo bảng: ' + dbErr.message, 'warning');
+                    return;
+                }
+                const { error: stErr } = await client.storage.from(bucket).list('', { limit: 1 });
+                if (stErr) {
+                    showToast('Bảng dữ liệu OK nhưng chưa tạo Storage Bucket "' + bucket + '": ' + stErr.message, 'warning');
+                    return;
+                }
+                showToast('Kết nối Database & Storage Bucket Supabase thành công 100%!', 'success');
+            } catch (err) {
+                showToast('Lỗi kết nối Supabase: ' + err.message, 'error');
+            }
+        }
+
+        async function exportConfiguredHtml() {
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-anon-key').value.trim();
+            const bucket = document.getElementById('sb-bucket').value.trim() || 'docshield-files';
+            if (!url || !key) {
+                showToast('Vui lòng nhập Project URL và Anon Key trước khi xuất tệp.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(window.location.href);
+                if (!res.ok) throw new Error('Không đọc được mã nguồn hiện tại.');
+                let html = await res.text();
+                html = html
+                    .replace(/const DEFAULT_SUPABASE_URL = '.*?';/, `const DEFAULT_SUPABASE_URL = '${url.replace(/'/g, '')}';`)
+                    .replace(/const DEFAULT_SUPABASE_ANON_KEY = '.*?';/, `const DEFAULT_SUPABASE_ANON_KEY = '${key.replace(/'/g, '')}';`)
+                    .replace(/const DEFAULT_SUPABASE_BUCKET = '.*?';/, `const DEFAULT_SUPABASE_BUCKET = '${bucket.replace(/'/g, '')}';`);
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                triggerDownload(blob, 'index.html');
+                showToast('Đã tải xuống index.html gắn sẵn Supabase! Hãy tải đè tệp này lên GitHub.', 'success');
+            } catch (_) {
+                showToast('Không cần xuất cũng dùng được ngay: Link gửi Gmail đã tự đính kèm kết nối Supabase!', 'info');
+            }
+        }
+
+        function copySupabaseSQL() {
+            const sql = document.getElementById('supabase-sql-code').textContent;
+            copyTextSafe(sql, 'Đã sao chép mã SQL khởi tạo Supabase!');
+        }
+
+        document.getElementById('admin-account-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cfg = getAdminConfig();
+            const newEmail = document.getElementById('new-admin-email').value.trim().toLowerCase();
+            const curPass = document.getElementById('current-admin-pass').value;
+            const newPass = document.getElementById('new-admin-pass').value;
+
+            if (sha256(curPass) !== cfg.passwordHash) {
+                showToast('Mật khẩu hiện tại không chính xác!', 'error');
+                return;
+            }
+            if (newPass && newPass.length < 8) {
+                showToast('Mật khẩu mới cần tối thiểu 8 ký tự.', 'warning');
+                return;
+            }
+
+            const updated = {
+                email: newEmail || cfg.email,
+                passwordHash: newPass ? sha256(newPass) : cfg.passwordHash
+            };
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(updated));
+            document.getElementById('admin-header-email').textContent = updated.email;
+            document.getElementById('settings-current-email').textContent = updated.email;
+            document.getElementById('current-admin-pass').value = '';
+            document.getElementById('new-admin-pass').value = '';
+            logSecurityEvent(updated.email, 'Hệ thống', 'info', 'Cập nhật thông tin tài khoản Quản trị viên (SHA-256)');
+            showToast('Đã cập nhật tài khoản Quản trị viên thành công!', 'success');
+        });
+
+        // ==================== 16. TOAST NOTIFICATION ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${styles[type]} border px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Khởi chạy ứng dụng
+        initApp();
+    </script>
+</body>
+</html>

@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nguyễn Mạnh HUCESUPPORTER</title>
+
+    <!-- Favicon Logo Đại học Xây dựng -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cpath d='M 14 14 L 986 14 L 986 755 A 231 231 0 0 1 755 986 L 14 986 Z' fill='%23ffffff' stroke='%230054a6' stroke-width='28'/%3E%3Ctext x='74' y='184' fill='%230054a6' font-family='Arial,Helvetica,sans-serif' font-size='108' font-weight='500' letter-spacing='12'%3EX%C3%82Y D%E1%BB%B0NG%3C/text%3E%3Ctext transform='translate(245 815) rotate(-90)' fill='%230054a6' font-family='Arial,Helvetica,sans-serif' font-size='114' font-weight='500' letter-spacing='14'%3E%C4%90%E1%BA%A0I H%E1%BB%8CC%3C/text%3E%3Cpath d='M 494 220 L 912 220 L 912 720 C 912 786 878 810 822 810 L 618 810 L 618 790 L 796 790 C 844 790 865 768 874 726 L 580 726 C 524 726 504 758 504 820 L 504 912 L 494 912 Z' fill='%230054a6'/%3E%3Crect x='286' y='720' width='214' height='12' fill='%230054a6'/%3E%3Cpolygon points='290,224 426,224 494,292 562,224 698,224 698,360 630,428 698,496 698,632 562,632 494,564 426,632 290,632 290,496 358,428 290,360' fill='%23ffffff' stroke='%230054a6' stroke-width='13' stroke-linejoin='miter'/%3E%3Cg stroke='%230054a6' stroke-width='13' stroke-linecap='square'%3E%3Cline x1='290' y1='224' x2='698' y2='632'/%3E%3Cline x1='698' y1='224' x2='290' y2='632'/%3E%3Cline x1='494' y1='292' x2='494' y2='564'/%3E%3Cline x1='358' y1='428' x2='630' y2='428'/%3E%3C/g%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Mammoth.js (DOCX -> HTML chỉ đọc) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <!-- Supabase JS v2 (Tương thích CDN & Bundler) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Google Identity Services (Đăng nhập Tài khoản Google thực trên máy khách) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
+
+    <!-- ==================== ĐỊNH NGHĨA SYMBOL LOGO ĐẠI HỌC XÂY DỰNG (DÙNG CHUNG TOÀN APP) ==================== -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+        <symbol id="huce-brand-logo" viewBox="0 0 1000 1000">
+            <path d="M 14 14 L 986 14 L 986 755 A 231 231 0 0 1 755 986 L 14 986 Z" fill="#ffffff" stroke="#0054a6" stroke-width="28"/>
+            <text x="74" y="184" fill="#0054a6" font-family="Inter, Arial, Helvetica, sans-serif" font-size="108" font-weight="500" letter-spacing="12">XÂY DỰNG</text>
+            <text transform="translate(245 815) rotate(-90)" fill="#0054a6" font-family="Inter, Arial, Helvetica, sans-serif" font-size="114" font-weight="500" letter-spacing="14">ĐẠI HỌC</text>
+            <path d="M 494 220 L 912 220 L 912 720 C 912 786 878 810 822 810 L 618 810 L 618 790 L 796 790 C 844 790 865 768 874 726 L 580 726 C 524 726 504 758 504 820 L 504 912 L 494 912 Z" fill="#0054a6"/>
+            <rect x="286" y="720" width="214" height="12" fill="#0054a6"/>
+            <polygon points="290,224 426,224 494,292 562,224 698,224 698,360 630,428 698,496 698,632 562,632 494,564 426,632 290,632 290,496 358,428 290,360" fill="#ffffff" stroke="#0054a6" stroke-width="13" stroke-linejoin="miter"/>
+            <g stroke="#0054a6" stroke-width="13" stroke-linecap="square">
+                <line x1="290" y1="224" x2="698" y2="632"/>
+                <line x1="698" y1="224" x2="290" y2="632"/>
+                <line x1="494" y1="292" x2="494" y2="564"/>
+                <line x1="358" y1="428" x2="630" y2="428"/>
+            </g>
+        </symbol>
+    </svg>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== LUỒNG 1: TRANG CỔNG MẶC ĐỊNH (ROOT URL) ==================== -->
+    <section id="view-portal" class="hidden min-h-screen flex-col items-center justify-center p-4 relative overflow-hidden bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-4">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Nguyễn Mạnh HUCESUPPORTER</h1>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Cổng truy cập tài liệu bảo mật chỉ xem. Vui lòng dán mã tài liệu hoặc liên kết chia sẻ bạn nhận được qua Gmail.
+                </p>
+            </div>
+
+            <form id="portal-open-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mã tài liệu hoặc Đường dẫn chia sẻ</label>
+                    <input type="text" id="portal-link-input" required placeholder="VD: sample-pdf-2026 hoặc https://.../?doc=..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none transition">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+                    <span>Mở cổng xác thực tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-7 pt-5 border-t border-slate-200 flex items-center justify-between text-xs">
+                <span class="text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Bảo vệ 10 lớp • Chỉ xem</span>
+                </span>
+                <button onclick="navigateToAdmin()" class="text-slate-600 hover:text-indigo-600 font-semibold transition flex items-center gap-1">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Đăng nhập Quản trị viên</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LUỒNG 2A: ĐĂNG NHẬP QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <section id="view-admin-login" class="hidden min-h-screen flex-col items-center justify-center p-4 relative bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-4">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900">Đăng nhập Quản trị viên</h2>
+                <p class="text-xs text-slate-500 mt-1">Xác thực bằng mã băm SHA-256 để quản lý kho tài liệu bảo mật.</p>
+            </div>
+
+            <form id="admin-login-form" class="space-y-4" autocomplete="off">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Quản trị viên</label>
+                    <input type="email" id="admin-login-email" required placeholder="Nhập email quản trị..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
+                    <input type="password" id="admin-login-password" required placeholder="Nhập mật khẩu..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="admin-login-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 font-medium">
+                    Email hoặc mật khẩu quản trị viên không chính xác.
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập hệ thống</span>
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <button onclick="navigateToPortal()" class="text-xs text-slate-500 hover:text-slate-900 transition flex items-center justify-center gap-1 mx-auto">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Quay lại Cổng khách hàng</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LUỒNG 2B: BẢNG ĐIỀU KHIỂN QUẢN TRỊ VIÊN (#admin) ==================== -->
+    <div id="view-admin-dashboard" class="hidden min-h-screen flex-col bg-white">
+        <header class="bg-white/95 border-b border-slate-200 sticky top-0 z-30 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-white p-0.5 shadow-sm border border-slate-200 flex items-center justify-center shrink-0">
+                        <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-extrabold text-lg tracking-tight text-slate-900">Nguyễn Mạnh HUCESUPPORTER</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
+                                Admin Console
+                            </span>
+                            <span id="cloud-status-pill" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 rounded-full">
+                                Local IndexedDB
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">Quản trị tệp PDF & Word >50MB • Phân quyền Gmail & OTP • 10 Lớp Bảo Mật</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3">
+                    <div class="text-left sm:text-right">
+                        <div id="admin-header-email" class="text-xs font-bold text-slate-900">hucesupporter@gmail.com</div>
+                        <div class="text-[11px] text-emerald-600 font-mono">Quản trị viên đã xác thực</div>
+                    </div>
+                    <button onclick="syncFromSupabase(true)" id="btn-sync-cloud" title="Đồng bộ dữ liệu mới nhất từ Supabase" class="px-3 py-2.5 bg-white hover:bg-slate-50 text-sky-700 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Đồng bộ Cloud</span>
+                    </button>
+                    <button onclick="openUploadModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center gap-2 shrink-0">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>Tải lên (>50MB)</span>
+                    </button>
+                    <button onclick="logoutAdmin()" title="Đăng xuất Quản trị viên" class="p-2.5 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Storage Quota Monitor -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="hard-drive" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span id="storage-quota-text" class="font-semibold text-slate-700 truncate">Đang tính toán dung lượng IndexedDB...</span>
+                                <span id="storage-quota-pct" class="font-mono text-[11px] text-emerald-600 font-semibold ml-2">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="storage-quota-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 1%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="cleanupUnusedFiles()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-500"></i>
+                        <span>Dọn tệp thừa</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung Admin 4 Tab -->
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+            <div class="flex items-center gap-2 border-b border-slate-200 mb-6 overflow-x-auto">
+                <button onclick="switchAdminTab('docs')" id="tab-docs" class="px-4 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="folder-lock" class="w-4 h-4"></i>
+                    <span>Kho tài liệu & Chia sẻ</span>
+                    <span id="doc-count-badge" class="px-2 py-0.5 text-xs bg-indigo-50 text-indigo-700 rounded-full">0</span>
+                </button>
+                <button onclick="switchAdminTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Điều khiển 10 Lớp Bảo Mật</span>
+                    <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 rounded-full">10/10 BẬT</span>
+                </button>
+                <button onclick="switchAdminTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                    <span>Nhật ký bảo mật</span>
+                    <span id="alert-count-badge" class="px-2 py-0.5 text-xs bg-rose-50 text-rose-700 rounded-full hidden">0</span>
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-settings" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+                    <span>Đám mây (Supabase) & Cài đặt Admin</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: KHO TÀI LIỆU -->
+            <div id="admin-tab-docs">
+                <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                <div id="empty-docs" class="hidden text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                    <i data-lucide="folder-open" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+                    <p class="text-slate-500 font-semibold">Chưa có tài liệu nào trong kho</p>
+                </div>
+            </div>
+
+            <!-- TAB 2: 10 LỚP BẢO MẬT -->
+            <div id="admin-tab-security" class="hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="shield" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Bảng điều khiển 10 lớp bảo mật thực tế (PC, Web Di động & App Android FLAG_SECURE)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Bật/tắt từng lớp bảo vệ. Mọi thay đổi áp dụng ngay lập tức cho trình xem khách hàng.</p>
+                        </div>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-4" id="security-layers-grid"></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: NHẬT KÝ BẢO MẬT -->
+            <div id="admin-tab-logs" class="hidden">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm">Nhật ký giám sát bảo mật (Audit Log)</h3>
+                            <p class="text-xs text-slate-500">Theo dõi lượt mở, xác thực OTP, vi phạm chụp/quay màn hình, hết lượt xem và sai thiết bị.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1">
+                                <button onclick="setLogFilter('all')" id="log-filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tất cả</button>
+                                <button onclick="setLogFilter('info')" id="log-filter-info" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Thông tin</button>
+                                <button onclick="setLogFilter('warning')" id="log-filter-warning" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100">Cảnh báo</button>
+                                <button onclick="setLogFilter('critical')" id="log-filter-critical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Vi phạm</button>
+                            </div>
+                            <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+                            <button onclick="exportLogsCSV()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-emerald-700 text-xs font-bold border border-slate-200 flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
+                            </button>
+                            <button onclick="exportLogsJSON()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-indigo-700 text-xs font-bold border border-slate-200 flex items-center gap-1">
+                                <i data-lucide="file-json" class="w-3.5 h-3.5"></i><span>JSON</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-semibold">Thời gian</th>
+                                    <th class="py-3 px-4 font-semibold">Email & Thiết bị</th>
+                                    <th class="py-3 px-4 font-semibold">Tài liệu</th>
+                                    <th class="py-3 px-4 font-semibold">Mức độ</th>
+                                    <th class="py-3 px-4 font-semibold">Chi tiết sự kiện</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body" class="divide-y divide-slate-200 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: SUPABASE & CÀI ĐẶT ADMIN -->
+            <div id="admin-tab-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cấu hình Supabase + Private Bucket + OTP -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Kết nối Đám mây (Supabase)</span>
+                            </h3>
+                            <span id="sb-conn-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Chưa kết nối</span>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Hỗ trợ cả chế độ nhanh trên GitHub Pages lẫn chế độ <strong>Private Bucket + Signed URL 60 giây + OTP 6 số gửi qua Email</strong>.
+                        </p>
+                        <form id="supabase-config-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                                <input type="url" id="sb-url" placeholder="https://nkobwbhkuqnqhojkdhnw.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Publishable / Anon Public Key</label>
+                                <input type="password" id="sb-anon-key" placeholder="sb_publishable_... hoặc eyJhbGci..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên Storage Bucket</label>
+                                    <input type="text" id="sb-bucket" value="docshield-files" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Edge Function Signed URL</label>
+                                    <input type="text" id="sb-edge-fn" value="docshield-signed-url" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Google OAuth Client ID (Đăng nhập tài khoản Google trên máy khách)</label>
+                                <input type="text" id="sb-google-client-id" placeholder="xxxx-xxxx.apps.googleusercontent.com (hoặc dùng Supabase Google Provider)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                                <p class="text-[11px] text-slate-500 mt-1">Tạo miễn phí tại Google Cloud Console (Authorized JavaScript origins: <code class="text-indigo-600">http://localhost:5173</code> & domain GitHub Pages) hoặc bật Google Provider trên Supabase Auth.</p>
+                            </div>
+
+                            <!-- Tùy chọn nâng cấp bảo mật Backend -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                                <label class="flex items-start gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="sb-private-mode" class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-xs text-slate-700">
+                                        <strong class="text-slate-900">Private Bucket + Signed URL 60 giây:</strong> Ẩn link file gốc trong tab Network, chỉ cấp URL tạm thời 60s khi xác thực hợp lệ.
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="sb-require-otp" class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-xs text-slate-700">
+                                        <strong class="text-slate-900">Bắt buộc OTP 6 số gửi về Gmail:</strong> Khách hàng phải nhập đúng mã OTP gửi về Email thật qua Supabase Auth mới mở được tài liệu.
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Lưu & Đồng bộ</button>
+                                <button type="button" onclick="testSupabaseConnection()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition">Kiểm tra kết nối</button>
+                                <button type="button" onclick="exportConfiguredHtml()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5">
+                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                                    <span>Xuất index.html gắn sẵn Supabase</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Đổi tài khoản Admin -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i data-lucide="user-cog" class="w-5 h-5 text-indigo-600"></i>
+                            <span>Cài đặt tài khoản Quản trị viên</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Email hiện tại: <strong id="settings-current-email" class="text-emerald-600">hucesupporter@gmail.com</strong>. Mật khẩu mới được lưu dưới dạng mã băm <strong>SHA-256</strong> trong trình duyệt.
+                        </p>
+                        <form id="admin-account-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Quản trị viên mới</label>
+                                <input type="email" id="new-admin-email" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu hiện tại (để xác nhận)</label>
+                                <input type="password" id="current-admin-pass" required placeholder="Nhập mật khẩu hiện tại..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu mới (để trống nếu chỉ đổi Email)</label>
+                                <input type="password" id="new-admin-pass" placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                            </div>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                                Cập nhật tài khoản Admin (SHA-256)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Mã SQL khởi tạo bảng (2 chế độ: Web tĩnh & Private RLS JWT) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4 text-amber-600"></i>
+                                <span>Mã SQL khởi tạo Supabase 1-chạm</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Chọn cấu hình SQL phù hợp và chạy trong mục SQL Editor trên Supabase.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="sql-tab-public" onclick="switchSqlTemplateMode('public')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">SQL Web tĩnh (GitHub Pages)</button>
+                            <button type="button" id="sql-tab-private" onclick="switchSqlTemplateMode('private')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">SQL Private Bucket + JWT RLS</button>
+                            <button onclick="copySupabaseSQL()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Sao chép SQL</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <pre id="supabase-sql-code-public" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-[11px] font-mono text-slate-800 overflow-x-auto leading-relaxed">-- 1. Bảng tài liệu & phân quyền Gmail
+create table if not exists public.docshield_docs (
+  id text primary key,
+  title text not null,
+  type text not null,
+  source text not null,
+  cloud_url text,
+  storage_path text,
+  size_label text,
+  permissions jsonb default '{}'::jsonb,
+  layers jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+
+-- 2. Bảng nhật ký bảo mật
+create table if not exists public.docshield_logs (
+  id text primary key,
+  email text,
+  device_id text,
+  doc_title text,
+  severity text,
+  detail text,
+  created_at timestamptz default now()
+);
+
+-- 3. RLS Policy cho ứng dụng web tĩnh (GitHub Pages)
+alter table public.docshield_docs enable row level security;
+drop policy if exists "DocShield Docs Full Access" on public.docshield_docs;
+create policy "DocShield Docs Full Access" on public.docshield_docs
+  for all to public using (true) with check (true);
+
+alter table public.docshield_logs enable row level security;
+drop policy if exists "DocShield Logs Full Access" on public.docshield_logs;
+create policy "DocShield Logs Full Access" on public.docshield_logs
+  for all to public using (true) with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant all privileges on table public.docshield_docs to anon, authenticated;
+grant all privileges on table public.docshield_logs to anon, authenticated;
+notify pgrst, 'reload schema';
+
+-- 4. Storage Bucket & Policy
+insert into storage.buckets (id, name, public)
+values ('docshield-files', 'docshield-files', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "DocShield Public Read" on storage.objects;
+create policy "DocShield Public Read" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Upload" on storage.objects;
+create policy "DocShield Public Upload" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Update" on storage.objects;
+create policy "DocShield Public Update" on storage.objects
+  for update to anon, authenticated using (bucket_id = 'docshield-files');
+
+drop policy if exists "DocShield Public Delete" on storage.objects;
+create policy "DocShield Public Delete" on storage.objects
+  for delete to anon, authenticated using (bucket_id = 'docshield-files');</pre>
+
+                    <pre id="supabase-sql-code-private" class="hidden bg-slate-50 border border-emerald-200 rounded-xl p-4 text-[11px] font-mono text-slate-800 overflow-x-auto leading-relaxed">-- CHẾ ĐỘ BẢO MẬT CAO: PRIVATE BUCKET + SIGNED URL 60s + OTP EMAIL JWT RLS
+-- (Bản đầy đủ có trong tệp supabase/migrations/20261208000000_private_signed_url_rls.sql)
+
+insert into storage.buckets (id, name, public)
+values ('docshield-files', 'docshield-files', false)
+on conflict (id) do update set public = false;
+
+alter table public.docshield_docs add column if not exists admin_email text default 'hucesupporter@gmail.com';
+alter table public.docshield_docs enable row level security;
+
+drop policy if exists "DocShield Docs Full Access" on public.docshield_docs;
+drop policy if exists "DocShield Admin Full Manage" on public.docshield_docs;
+create policy "DocShield Admin Full Manage" on public.docshield_docs
+  for all to authenticated
+  using (lower(auth.jwt() ->> 'email') = lower(coalesce(admin_email, 'hucesupporter@gmail.com')))
+  with check (lower(auth.jwt() ->> 'email') = lower(coalesce(admin_email, 'hucesupporter@gmail.com')));
+
+drop policy if exists "DocShield Client Read Authorized" on public.docshield_docs;
+create policy "DocShield Client Read Authorized" on public.docshield_docs
+  for select to authenticated
+  using (permissions ? lower(auth.jwt() ->> 'email'));
+
+drop policy if exists "DocShield Public Read" on storage.objects;
+drop policy if exists "DocShield Private Verified Client Read" on storage.objects;
+create policy "DocShield Private Verified Client Read" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'docshield-files'
+    and exists (
+      select 1 from public.docshield_docs d
+      where d.storage_path = storage.objects.name
+        and (d.permissions ? lower(auth.jwt() ->> 'email'))
+    )
+  );
+
+notify pgrst, 'reload schema';</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== LUỒNG 3: CỔNG XÁC THỰC KHÁCH HÀNG (?doc=... hoặc ?share=...) ==================== -->
+    <section id="view-client-gate" class="hidden min-h-screen flex-col items-center justify-center p-4 relative bg-white">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(0,84,166,0.08),_transparent_55%)] pointer-events-none"></div>
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/70 relative z-10">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-900/10 border border-slate-100 flex items-center justify-center mb-3">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <div class="text-[11px] font-extrabold text-[#0054a6] tracking-wide uppercase mb-1.5">Nguyễn Mạnh HUCESUPPORTER</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold uppercase tracking-wider mb-2">
+                    Tài liệu mật • Chỉ xem
+                </span>
+                <h2 id="client-gate-doc-title" class="text-lg font-extrabold text-slate-900 line-clamp-2">Đang tải thông tin tài liệu...</h2>
+                <p id="client-gate-doc-meta" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+
+            <form id="client-auth-form" class="space-y-4">
+                <!-- Lưu ngầm email đã xác thực từ tài khoản Google trên thiết bị (Không cho phép gõ tay) -->
+                <input type="hidden" id="client-auth-email" value="">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-2">Tài khoản Google trên thiết bị của bạn</label>
+
+                    <!-- Trạng thái 1: Chưa đăng nhập Google -->
+                    <div id="client-google-signin-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center text-center space-y-3">
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Hệ thống yêu cầu xác thực trực tiếp bằng <strong>Tài khoản Google đang đăng nhập trên máy</strong> (không nhập địa chỉ Gmail thủ công).
+                        </p>
+
+                        <!-- Vùng gắn nút Google Identity Services chính chủ -->
+                        <div id="google-gis-button-container" class="flex justify-center w-full"></div>
+
+                        <!-- Nút kích hoạt chọn tài khoản Google trên thiết bị (Popup OAuth2 / Supabase Google Auth) -->
+                        <button type="button" id="btn-custom-google-oauth" onclick="triggerClientGoogleLogin()" class="w-full py-3 px-4 rounded-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-sm text-xs font-bold transition flex items-center justify-center gap-2.5">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12S6.6 21.8 12 21.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/>
+                                <path fill="#34A853" d="M3.3 7.3l3.2 2.4C7.4 7.7 9.5 5.7 12 5.7c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.1 14.6 2.2 12 2.2 8.2 2.2 4.9 4.3 3.3 7.3z"/>
+                                <path fill="#FBBC05" d="M12 21.8c2.5 0 4.7-.8 6.3-2.3l-2.9-2.4c-.8.6-1.9 1-3.4 1-3.8 0-5.2-2.5-5.5-3.8l-3.2 2.5c1.6 3.1 4.9 5 8.7 5z"/>
+                                <path fill="#4285F4" d="M21.4 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.4-1.1 2.5-2.1 3.2l2.9 2.4c1.7-1.6 3.1-4.1 3.1-7.9z"/>
+                            </svg>
+                            <span>Tiếp tục bằng Tài khoản Google trên máy</span>
+                        </button>
+
+                        <div id="client-google-setup-hint" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-left w-full">
+                            <strong>Lưu ý cho Quản trị viên:</strong> Hãy vào <code class="font-bold">#admin</code> → <strong>Tab 4</strong> nhập <em>Google OAuth Client ID</em> hoặc kết nối <em>Supabase Google Auth</em> để mở bảng chọn tài khoản Google trên máy khách.
+                        </div>
+                    </div>
+
+                    <!-- Trạng thái 2: Đã xác thực Tài khoản Google trên máy -->
+                    <div id="client-google-verified-card" class="hidden items-center justify-between gap-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="client-google-avatar" src="" alt="Avatar" class="hidden w-10 h-10 rounded-full border border-emerald-300 shrink-0 object-cover">
+                            <div id="client-google-avatar-fallback" class="w-10 h-10 rounded-full bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0">G</div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span id="client-google-name" class="text-xs font-extrabold text-slate-900 truncate">Tài khoản Google</span>
+                                    <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-bold uppercase shrink-0">Đã xác minh</span>
+                                </div>
+                                <div id="client-google-email-label" class="text-xs font-mono text-emerald-800 truncate"></div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="switchClientGoogleAccount()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 transition">
+                            Đổi tài khoản
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Khối xác thực bổ sung OTP 6 số (chỉ hiện nếu Admin bật bắt buộc 2FA OTP) -->
+                <div id="client-otp-wrap" class="hidden space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-700">Mã xác thực OTP 6 số bổ sung (nếu có)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="client-auth-otp" maxlength="8" inputmode="numeric" placeholder="Nhập mã 6 số..." class="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono tracking-widest text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                        <button type="button" id="btn-send-client-otp" onclick="requestClientOtpCode()" class="px-3.5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition">
+                            Gửi mã OTP
+                        </button>
+                    </div>
+                </div>
+
+                <div id="client-pin-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mã PIN bảo mật (nếu có)</label>
+                    <input type="password" id="client-auth-pin" placeholder="Nhập mã PIN..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <div id="client-auth-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 font-medium leading-relaxed"></div>
+                <button type="submit" id="client-open-doc-btn" disabled class="w-full py-3 rounded-xl bg-slate-200 text-slate-400 text-sm font-bold cursor-not-allowed transition flex items-center justify-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Kiểm tra quyền & Mở tài liệu</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-200 text-[11px] text-slate-500 text-center">
+                Mỗi lượt mở sẽ được ghi nhận kèm Email, Mã thiết bị và Thời gian thực. Không cho phép tải về, in ấn hoặc chụp màn hình.
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODAL TẢI LÊN 2 CHẾ ĐỘ (>50MB & CLOUD URL) ==================== -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-up" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Thêm tài liệu bảo mật (>50MB)</span>
+                </h3>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="px-6 pt-4">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                    <button type="button" onclick="setUploadMode('local')" id="mode-btn-local" class="py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="hard-drive-upload" class="w-4 h-4"></i>
+                        <span>Tải từ máy (tới 500MB)</span>
+                    </button>
+                    <button type="button" onclick="setUploadMode('cloud')" id="mode-btn-cloud" class="py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="globe" class="w-4 h-4"></i>
+                        <span>Cloud Direct URL</span>
+                    </button>
+                </div>
+            </div>
+
+            <form id="upload-form" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên hiển thị tài liệu</label>
+                    <input type="text" id="doc-title" required placeholder="VD: Ho_so_du_an_120MB.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+
+                <div id="upload-mode-local">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Chọn tệp (.pdf hoặc .docx — Hỗ trợ >50MB tới 500MB)</label>
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-6 text-center transition bg-slate-50 cursor-pointer">
+                        <input type="file" id="doc-file" accept=".pdf,.docx" class="hidden" onchange="handleFileSelect(event)">
+                        <label for="doc-file" class="cursor-pointer flex flex-col items-center">
+                            <i data-lucide="upload-cloud" class="w-9 h-9 text-indigo-600 mb-2"></i>
+                            <span id="file-name-label" class="text-sm font-semibold text-slate-800">Kéo thả hoặc nhấn để chọn tệp (.pdf, .docx)</span>
+                            <span id="file-size-label" class="text-xs text-slate-500 mt-1">Lưu trực tiếp dạng Blob nhị phân vào IndexedDB</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="upload-mode-cloud" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold text-slate-700">Liên kết PDF trực tiếp (Direct URL có CORS)</label>
+                    <input type="url" id="doc-cloud-url" placeholder="https://pub-xxx.r2.dev/tai-lieu-nang.pdf" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-500">Tự động sinh link di động <code class="text-indigo-600 font-semibold">?share=...</code> gửi qua Gmail cho máy khác mở xem ngay.</p>
+                </div>
+
+                <div id="upload-progress-wrap" class="hidden space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="upload-progress-label" class="text-indigo-700 font-semibold">Đang xử lý lưu trữ...</span>
+                        <span id="upload-progress-pct" class="font-mono text-emerald-600 font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="upload-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy</button>
+                    <button type="submit" id="upload-submit-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md flex items-center gap-2">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lưu vào kho bảo mật</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL PHÂN QUYỀN & GỬI QUA GMAIL ==================== -->
+    <div id="access-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <i data-lucide="mail-check" class="w-5 h-5 text-emerald-600"></i>
+                        <span>Phân quyền Gmail, OTP, Giới hạn Lượt & Gửi Link</span>
+                    </h3>
+                    <div id="access-doc-name" class="text-xs text-slate-500 mt-0.5 truncate"></div>
+                </div>
+                <button onclick="closeAccessModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                <form id="add-perm-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="text-xs font-bold text-indigo-700 uppercase tracking-wider">Cấp quyền cho khách hàng mới</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <input type="email" id="perm-email" required placeholder="Nhập Gmail khách hàng (VD: khachhang@gmail.com)" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn số lần xem</label>
+                            <select id="perm-max-views" onchange="toggleCustomViewsInput()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 outline-none">
+                                <option value="1">1 lần</option>
+                                <option value="2" selected>2 lần</option>
+                                <option value="3">3 lần</option>
+                                <option value="5">5 lần</option>
+                                <option value="0">Không giới hạn</option>
+                                <option value="custom">Nhập số tùy chỉnh...</option>
+                            </select>
+                            <input type="number" id="perm-custom-views" min="1" max="999" placeholder="Nhập số lượt..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-lg bg-white border border-indigo-500 text-xs text-slate-900 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giới hạn thiết bị</label>
+                            <select id="perm-max-devices" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 outline-none">
+                                <option value="1" selected>1 thiết bị</option>
+                                <option value="2">2 thiết bị</option>
+                                <option value="0">Không giới hạn</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ngày hết hạn (tùy chọn)</label>
+                            <input type="date" id="perm-expiry" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mã PIN mở tệp (tùy chọn)</label>
+                            <input type="text" id="perm-pin" maxlength="12" placeholder="VD: 2026" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="flex items-center gap-2 cursor-pointer pt-1">
+                                <input type="checkbox" id="perm-require-otp" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs text-slate-700 font-medium">Yêu cầu khách hàng xác thực <strong>mã OTP 6 số gửi qua Gmail</strong> (cần kết nối Supabase Auth)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Cấp quyền truy cập</span>
+                    </button>
+                </form>
+
+                <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Danh sách Gmail đã cấp quyền</span>
+                    <button onclick="killSwitchAll()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                        <i data-lucide="zap-off" class="w-3.5 h-3.5"></i>
+                        <span>Khóa khẩn cấp (Kill-switch)</span>
+                    </button>
+                </div>
+
+                <div id="perm-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TRÌNH XEM TÀI LIỆU CHỈ ĐỌC (TOÀN MÀN HÌNH) ==================== -->
+    <div id="secure-viewer" class="fixed inset-0 z-[70] hidden flex-col bg-slate-100 protected-zone" oncontextmenu="return false;" ondragstart="return false;">
+        <div class="min-h-[56px] bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between text-slate-900 shrink-0 z-50 gap-2 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 flex items-center justify-center shrink-0">
+                    <svg class="w-full h-full" role="img" aria-label="Logo Đại học Xây dựng"><use href="#huce-brand-logo"></use></svg>
+                </div>
+                <span class="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1">
+                    <i data-lucide="shield" class="w-3 h-3"></i>Chỉ xem
+                </span>
+                <h3 id="viewer-title" class="font-semibold text-xs sm:text-sm text-slate-900 truncate max-w-[140px] sm:max-w-xs">Tên tài liệu</h3>
+                <span id="viewer-quota-badge" class="hidden md:inline-block px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-[11px] font-mono shrink-0"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Thanh công cụ đọc PDF nhiều trang: Nút Mục lục/Thumbnail + Chuyển chế độ Cuộn liên tục -->
+                <div id="pdf-nav-extras" class="hidden items-center gap-1">
+                    <button type="button" id="pdf-sidebar-toggle-btn" onclick="togglePdfSidebar()" title="Mở Mục lục & Thumbnail trang" class="px-2.5 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                        <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Mục lục</span>
+                    </button>
+                    <button type="button" id="pdf-scroll-mode-btn" onclick="togglePdfScrollMode()" title="Chuyển đổi Cuộn liên tục / Từng trang" class="px-2.5 h-7 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 transition">
+                        <i data-lucide="scroll" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Cuộn liên tục</span>
+                    </button>
+                </div>
+
+                <div id="pdf-controls" class="hidden items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                    <button onclick="changePdfPage(-1)" title="Trang trước (Mũi tên trái)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                    <input type="number" id="pdf-page-input" min="1" value="1" onchange="jumpToPdfPage(this.value)" class="w-12 text-center bg-white border border-slate-300 rounded text-xs font-mono py-0.5 text-slate-900 outline-none focus:border-indigo-500">
+                    <span class="text-xs font-mono text-slate-500 pr-1">/ <span id="pdf-total-pages">1</span></span>
+                    <button onclick="changePdfPage(1)" title="Trang sau (Mũi tên phải)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                    <button onclick="changeZoom(-0.15)" title="Thu nhỏ (-)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="toggleZoomPanel()" id="toolbar-zoom-btn" title="Mở/Ẩn bảng điều khiển Zoom" class="text-xs font-mono px-1.5 min-w-[48px] h-7 rounded hover:bg-slate-200 text-indigo-700 font-bold text-center transition">
+                        <span id="zoom-level">100%</span>
+                    </button>
+                    <button onclick="changeZoom(0.15)" title="Phóng to (+)" class="w-7 h-7 rounded hover:bg-slate-200 text-slate-700 flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="fitToWidth()" title="Vừa chiều rộng màn hình" class="px-2 h-7 rounded hover:bg-slate-200 text-[11px] font-semibold text-indigo-700 border-l border-slate-300">Vừa khung</button>
+                </div>
+
+                <!-- Chỉ hiển thị khi Quản trị viên xem trước; tự động ẩn hoàn toàn với khách hàng -->
+                <div id="admin-viewer-security-controls" class="hidden flex-wrap items-center gap-1.5">
+                    <button onclick="toggleSpotlight()" id="spotlight-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 transition">
+                        <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span class="hidden lg:inline">Rèm bảo mật</span>
+                    </button>
+
+                    <button onclick="toggleStrictFocus()" id="strict-focus-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
+                        <span class="hidden lg:inline">Chống quay: BẬT</span>
+                    </button>
+
+                    <button onclick="toggleMobileShield()" id="mobile-shield-btn" title="Rèm cảm ứng chạm giữ để đọc chống chụp màn hình di động" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-rose-600"></i>
+                        <span class="hidden lg:inline">Rèm Mobile: TẮT</span>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Đóng</span>
+            </button>
+        </div>
+
+        <!-- Khung chính gồm Sidebar Mục lục/Thumbnail bên trái + Vùng cuộn tài liệu bên phải -->
+        <div class="flex-1 flex overflow-hidden relative">
+            <aside id="pdf-sidebar-drawer" class="hidden w-56 sm:w-64 bg-white border-r border-slate-200 flex-col shrink-0 z-40 shadow-lg sm:shadow-none">
+                <div class="p-2.5 border-b border-slate-200 flex items-center gap-1.5 bg-slate-50">
+                    <button type="button" id="sidebar-tab-thumbs" onclick="switchSidebarTab('thumbs')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Trang thu nhỏ</button>
+                    <button type="button" id="sidebar-tab-outline" onclick="switchSidebarTab('outline')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Mục lục</button>
+                </div>
+                <div id="pdf-thumbs-list" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-2.5 content-start"></div>
+                <div id="pdf-outline-list" class="hidden flex-1 overflow-y-auto p-2.5 space-y-1"></div>
+            </aside>
+
+            <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 pb-44 sm:pb-40 flex items-start relative bg-slate-100">
+                <div id="viewer-loading" class="hidden absolute inset-0 z-40 bg-white/85 backdrop-blur-sm flex-col items-center justify-center gap-3">
+                    <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <div id="viewer-loading-text" class="text-sm font-semibold text-indigo-700">Đang nạp tài liệu bảo mật...</div>
+                </div>
+
+                <div id="document-stage" class="relative bg-white shadow-xl border border-slate-200 rounded-lg overflow-hidden mx-auto shrink-0">
+                    <!-- Chế độ PDF từng trang -->
+                    <div id="pdf-viewer-container" class="hidden">
+                        <canvas id="pdf-canvas" class="block"></canvas>
+                    </div>
+
+                    <!-- Chế độ PDF cuộn liên tục nhiều trang (Virtual Scroll) -->
+                    <div id="pdf-virtual-container" class="hidden"></div>
+
+                    <!-- Vùng hiển thị Word (.docx chỉ đọc) -->
+                    <div id="docx-viewer-container" class="docx-content hidden bg-white text-slate-800 p-6 sm:p-12 min-h-[760px] leading-relaxed rounded-lg shadow-xl border border-slate-200"></div>
+
+                    <!-- Lớp 4: Lưới Watermark động -->
+                    <div id="watermark-container" class="watermark-layer"></div>
+                </div>
+
+                <!-- Watermark Forensic di chuyển ngẫu nhiên -->
+                <div id="forensic-floater"></div>
+            </div>
+        </div>
+
+        <!-- Lớp 10: Rèm cảm ứng Chạm giữ để đọc trên di động -->
+        <div id="mobile-touch-shield" class="hidden mobile-shield-locked flex items-center justify-center px-6">
+            <div id="mobile-shield-hint" class="max-w-sm w-full bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="hand" class="w-6 h-6"></i>
+                </div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Chế độ chống chụp di động</div>
+                <p class="text-sm font-bold text-slate-900 mb-2">Chạm & giữ 1 ngón tay lên màn hình để đọc</p>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Nội dung chỉ mở theo vùng ngón tay đang giữ. Khi nhấc tay để bấm phím chụp màn hình, trang sẽ <strong class="text-rose-600">tự động che đen tức thì</strong>. Cử chỉ vuốt 3 ngón cũng bị khóa ngay lập tức.
+                </p>
+            </div>
+        </div>
+
+        <div id="spotlight-overlay" class="hidden"></div>
+
+        <!-- ==================== BẢNG ĐIỀU KHIỂN ZOOM (PC & DI ĐỘNG) ==================== -->
+        <div id="zoom-control-dock" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-[55] w-[calc(100%-1.5rem)] max-w-xl pointer-events-none flex justify-center">
+            <div id="zoom-control-panel" class="pointer-events-auto w-full bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl shadow-xl shadow-slate-300/60 p-3 space-y-2.5 text-slate-900">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="text-xs font-bold text-slate-900">Bảng điều khiển Zoom</span>
+                        <span id="zoom-panel-pct" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-mono font-bold text-indigo-700">100%</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="fitToWidth()" title="Khớp chiều rộng màn hình" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-sky-700 border border-slate-200 transition">Vừa rộng</button>
+                        <button type="button" onclick="fitToPage()" title="Xem trọn vẹn cả trang" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-emerald-700 border border-slate-200 transition">Vừa trang</button>
+                        <button type="button" onclick="setZoomLevel(1.0, true)" title="Đặt lại 100% (Phím 0)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 border border-slate-200 transition">100%</button>
+                        <button type="button" onclick="toggleZoomPanel(false)" title="Thu gọn bảng Zoom" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center border border-slate-200 transition">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="changeZoom(-0.2)" title="Thu nhỏ (-)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex-1 flex flex-col gap-1">
+                        <input type="range" id="zoom-range-slider" min="50" max="300" step="5" value="100" oninput="handleZoomSliderInput(this.value)" onchange="handleZoomSliderCommit(this.value)" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[10px] font-mono text-slate-400 px-0.5">
+                            <span>50%</span>
+                            <span>100%</span>
+                            <span>200%</span>
+                            <span>300%</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="changeZoom(0.2)" title="Phóng to (+)" class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-md shadow-indigo-600/25 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    <button type="button" data-zoom="0.5" onclick="setZoomLevel(0.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">50%</button>
+                    <button type="button" data-zoom="0.75" onclick="setZoomLevel(0.75, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">75%</button>
+                    <button type="button" data-zoom="1" onclick="setZoomLevel(1.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-600 text-white border border-indigo-600 shrink-0 transition">100%</button>
+                    <button type="button" data-zoom="1.25" onclick="setZoomLevel(1.25, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">125%</button>
+                    <button type="button" data-zoom="1.5" onclick="setZoomLevel(1.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">150%</button>
+                    <button type="button" data-zoom="2" onclick="setZoomLevel(2.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">200%</button>
+                    <button type="button" data-zoom="2.5" onclick="setZoomLevel(2.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">250%</button>
+                    <button type="button" data-zoom="3" onclick="setZoomLevel(3.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shrink-0 transition">300%</button>
+                </div>
+            </div>
+
+            <button type="button" id="zoom-panel-minimized" onclick="toggleZoomPanel(true)" class="hidden pointer-events-auto px-4 py-2.5 rounded-full bg-white/95 hover:bg-slate-50 border border-indigo-300 text-slate-900 shadow-xl text-xs font-bold flex items-center gap-2 transition">
+                <i data-lucide="zoom-in" class="w-4 h-4 text-indigo-600"></i>
+                <span>Zoom: <span id="zoom-mini-pct" class="font-mono text-indigo-700">100%</span></span>
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== BLACKOUT SHIELD ==================== -->
+    <div id="blackout-shield" class="fixed inset-0 z-[110] hidden bg-black flex-col items-center justify-center p-6 text-center select-none">
+        <div class="max-w-md w-full bg-slate-900 border border-rose-500/60 rounded-2xl p-8 shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 animate-pulse">
+                <i data-lucide="shield-alert" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-white mb-2">MÀN CHẮN BẢO MẬT KÍCH HOẠT!</h2>
+            <p id="blackout-reason" class="text-sm text-slate-300 mb-4"></p>
+            <div class="bg-slate-950 rounded-xl p-3 text-xs text-rose-400 font-mono mb-6 border border-slate-800">
+                Hành vi đã được ghi nhận vào Nhật ký bảo mật kèm Email, Mã thiết bị và Thời gian thực.
+            </div>
+            <button onclick="dismissBlackout()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition">
+                Tôi hiểu, quay lại xem tài liệu
+            </button>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
