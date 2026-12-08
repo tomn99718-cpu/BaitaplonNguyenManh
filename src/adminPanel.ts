@@ -699,7 +699,7 @@ export function syncClientGateGoogleAuthUI(): void {
     const setupHint = document.getElementById('client-google-setup-hint');
     const errEl = document.getElementById('client-auth-error');
 
-    const hasGoogleMethod = Boolean(getEffectiveGoogleClientId() || supabaseClient);
+    const hasGoogleMethod = Boolean(getEffectiveGoogleClientId());
     setupHint?.classList.toggle('hidden', hasGoogleMethod);
 
     if (verifiedGoogleAccount && verifiedGoogleAccount.email) {

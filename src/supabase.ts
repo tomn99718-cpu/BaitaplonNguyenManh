@@ -268,8 +268,27 @@ export async function signInWithDeviceGoogleAccount(): Promise<void> {
         return;
     }
 
-    // Cách 2: Dùng Supabase Google OAuth Provider (chuyển hướng sang trang chọn tài khoản Google trên máy khách rồi quay lại đúng link tài liệu)
-    if (supabaseClient) {
+    // Cách 2: Kiểm tra trước xem Supabase đã bật Google Provider chưa rồi mới chuyển hướng (tránh màn hình JSON lỗi 400 trắng)
+    if (supabaseClient && activeSupabaseCfg?.url && activeSupabaseCfg?.anonKey) {
+        try {
+            const settingsRes = await fetch(`${activeSupabaseCfg.url.replace(/\/$/, '')}/auth/v1/settings`, {
+                headers: { apikey: activeSupabaseCfg.anonKey }
+            });
+            if (settingsRes.ok) {
+                const settings = await settingsRes.json();
+                const googleEnabled = Boolean(settings?.external?.google);
+                if (!googleEnabled) {
+                    const hintEl = document.getElementById('client-google-setup-hint');
+                    hintEl?.classList.remove('hidden');
+                    showToast(
+                        'Chưa gắn Google Client ID (hoặc chưa bật Google Provider trên Supabase)! Hãy dán Google Client ID vào Tab 4 trang #admin.',
+                        'warning'
+                    );
+                    return;
+                }
+            }
+        } catch (_) {}
+
         const redirectTo = window.location.href;
         const { error } = await supabaseClient.auth.signInWithOAuth({
             provider: 'google',
