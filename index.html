@@ -78,7 +78,7 @@
             align-items: center;
             justify-content: center;
             transform: rotate(-28deg);
-            color: rgba(15, 23, 42, 0.14);
+            color: rgba(190, 18, 60, 0.18);
             font-weight: 700;
             font-size: 12px;
             text-align: center;
@@ -112,25 +112,47 @@
             z-index: 45;
             background: radial-gradient(
                 circle 145px at var(--mouse-x, 50%) var(--mouse-y, 50%),
-                transparent 0%,
-                rgba(2, 6, 23, 0.93) 70%,
-                rgba(2, 6, 23, 0.98) 100%
-            );
-        }
-
-        /* Định dạng nội dung Word (.docx) */
-        .docx-content {
-            color: #0f172a;
-            line-height: 1.75;
-            font-size: 15px;
-        }
-        .docx-content h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.75rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
-        .docx-content h2 { font-size: 1.2rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem; color: #312e81; }
-        .docx-content p { margin-bottom: 0.85rem; }
-        .docx-content ul { margin-left: 1.5rem; margin-bottom: 1rem; list-style-type: disc; }
-        .docx-content table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 14px; }
-        .docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.6rem 0.8rem; text-align: left; }
+        .docx-content h1 { font-size: 1.6em; font-weight: 800; margin-bottom: 0.75em; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5em; }
+        .docx-content h2 { font-size: 1.2em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.6em; color: #312e81; }
+        .docx-content p { margin-bottom: 0.85em; }
+        .docx-content ul { margin-left: 1.5em; margin-bottom: 1em; list-style-type: disc; }
+        .docx-content table { width: 100%; border-collapse: collapse; margin: 1.25em 0; font-size: 0.9em; }
+        .docx-content th, .docx-content td { border: 1px solid #cbd5e1; padding: 0.6em 0.8em; text-align: left; }
         .docx-content th { background-color: #f8fafc; font-weight: 700; color: #0f172a; }
+
+        /* Thanh trượt Bảng điều khiển Zoom */
+        #zoom-range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #1e293b;
+            outline: none;
+        }
+        #zoom-range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #6366f1;
+            border: 2px solid #e0e7ff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.55);
+            transition: transform 0.15s ease;
+        }
+        #zoom-range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        #zoom-range-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #6366f1;
+            border: 2px solid #e0e7ff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.55);
+        }
 
         /* Thanh cuộn tùy chỉnh */
         ::-webkit-scrollbar { width: 7px; height: 7px; }
@@ -172,7 +194,7 @@
             <div class="mt-7 pt-5 border-t border-slate-800/80 flex items-center justify-between text-xs">
                 <span class="text-slate-500 flex items-center gap-1.5">
                     <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500"></i>
-                    <span>Bảo vệ 9 lớp • Chỉ xem</span>
+                    <span>Bảo vệ 10 lớp • Chỉ xem</span>
                 </span>
                 <button onclick="navigateToAdmin()" class="text-slate-400 hover:text-indigo-400 font-semibold transition flex items-center gap-1">
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
@@ -240,7 +262,7 @@
                                 Local IndexedDB
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400">Quản trị tệp PDF & Word >50MB • Phân quyền Gmail • 9 Lớp Bảo Mật</p>
+                        <p class="text-xs text-slate-400">Quản trị tệp PDF & Word >50MB • Phân quyền Gmail • 10 Lớp Bảo Mật</p>
                     </div>
                 </div>
 
@@ -298,8 +320,8 @@
                 </button>
                 <button onclick="switchAdminTab('security')" id="tab-security" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
                     <i data-lucide="shield-alert" class="w-4 h-4"></i>
-                    <span>Điều khiển 9 Lớp Bảo Mật</span>
-                    <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 rounded-full">9/9 BẬT</span>
+                    <span>Điều khiển 10 Lớp Bảo Mật</span>
+                    <span id="layers-active-badge" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 rounded-full">10/10 BẬT</span>
                 </button>
                 <button onclick="switchAdminTab('logs')" id="tab-logs" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
                     <i data-lucide="scroll-text" class="w-4 h-4"></i>
@@ -321,14 +343,14 @@
                 </div>
             </div>
 
-            <!-- TAB 2: 9 LỚP BẢO MẬT -->
+            <!-- TAB 2: 10 LỚP BẢO MẬT -->
             <div id="admin-tab-security" class="hidden">
                 <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
                     <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h2 class="text-base font-bold text-white flex items-center gap-2">
                                 <i data-lucide="shield" class="w-5 h-5 text-emerald-400"></i>
-                                <span>Bảng điều khiển 9 lớp bảo mật thực tế</span>
+                                <span>Bảng điều khiển 10 lớp bảo mật thực tế (PC & Di động)</span>
                             </h2>
                             <p class="text-xs text-slate-400 mt-0.5">Bật/tắt từng lớp bảo vệ. Mọi thay đổi áp dụng ngay lập tức cho trình xem khách hàng.</p>
                         </div>
@@ -490,9 +512,21 @@ create table if not exists public.docshield_logs (
   created_at timestamptz default now()
 );
 
--- 3. Mở quyền truy cập cho ứng dụng web tĩnh (GitHub Pages)
-alter table public.docshield_docs disable row level security;
-alter table public.docshield_logs disable row level security;
+-- 3. Cấp Policy RLS & quyền API cho ứng dụng web tĩnh (GitHub Pages)
+alter table public.docshield_docs enable row level security;
+drop policy if exists "DocShield Docs Full Access" on public.docshield_docs;
+create policy "DocShield Docs Full Access" on public.docshield_docs
+  for all to public using (true) with check (true);
+
+alter table public.docshield_logs enable row level security;
+drop policy if exists "DocShield Logs Full Access" on public.docshield_logs;
+create policy "DocShield Logs Full Access" on public.docshield_logs
+  for all to public using (true) with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant all privileges on table public.docshield_docs to anon, authenticated;
+grant all privileges on table public.docshield_logs to anon, authenticated;
+notify pgrst, 'reload schema';
 
 -- 4. Tạo Storage Bucket công khai cho tệp PDF/Word (miễn phí tới 50MB/tệp)
 insert into storage.buckets (id, name, public)
@@ -715,10 +749,12 @@ create policy "DocShield Public Delete" on storage.objects
                 </div>
 
                 <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
-                    <button onclick="changeZoom(-0.15)" title="Thu nhỏ" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
-                    <span id="zoom-level" class="text-xs font-mono px-1 min-w-[42px] text-center">100%</span>
-                    <button onclick="changeZoom(0.15)" title="Phóng to" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
-                    <button onclick="fitToScreen()" title="Vừa khung" class="px-2 h-7 rounded hover:bg-slate-800 text-[11px] font-semibold text-indigo-300 border-l border-slate-800">Vừa khung</button>
+                    <button onclick="changeZoom(-0.15)" title="Thu nhỏ (-)" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="toggleZoomPanel()" id="toolbar-zoom-btn" title="Mở/Ẩn bảng điều khiển Zoom" class="text-xs font-mono px-1.5 min-w-[48px] h-7 rounded hover:bg-slate-800 text-indigo-300 font-bold text-center transition">
+                        <span id="zoom-level">100%</span>
+                    </button>
+                    <button onclick="changeZoom(0.15)" title="Phóng to (+)" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="fitToWidth()" title="Vừa chiều rộng màn hình" class="px-2 h-7 rounded hover:bg-slate-800 text-[11px] font-semibold text-indigo-300 border-l border-slate-800">Vừa khung</button>
                 </div>
 
                 <button onclick="toggleSpotlight()" id="spotlight-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition">
@@ -730,6 +766,11 @@ create policy "DocShield Public Delete" on storage.objects
                     <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
                     <span class="hidden lg:inline">Chống quay: BẬT</span>
                 </button>
+
+                <button onclick="toggleMobileShield()" id="mobile-shield-btn" title="Rèm cảm ứng chạm giữ để đọc chống chụp màn hình di động" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5 text-rose-400"></i>
+                    <span class="hidden lg:inline">Rèm Mobile: TẮT</span>
+                </button>
             </div>
 
             <button onclick="closeViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
@@ -738,33 +779,114 @@ create policy "DocShield Public Delete" on storage.objects
             </button>
         </div>
 
-        <div class="bg-indigo-950/50 border-b border-indigo-500/20 px-4 py-1.5 text-[11px] text-indigo-200 flex items-center justify-between shrink-0">
+        <div class="relative z-50 bg-indigo-950/50 border-b border-indigo-500/20 px-4 py-1.5 text-[11px] text-indigo-200 flex items-center justify-between shrink-0">
             <span class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>On-Demand Single-Page Canvas • Chống tải, chống in, chống chụp/quay màn hình</span>
+                <span>On-Demand Canvas • Khắc Watermark PDF • Chống chụp di động 3 lớp</span>
             </span>
             <span id="viewer-device-info" class="font-mono text-slate-300 hidden sm:inline"></span>
         </div>
 
-        <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start relative bg-slate-900">
+        <div id="viewer-scroll-area" class="flex-1 overflow-auto p-4 sm:p-8 pb-44 sm:pb-40 flex items-start relative bg-slate-900">
             <div id="viewer-loading" class="hidden absolute inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex-col items-center justify-center gap-3">
                 <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-400 rounded-full animate-spin"></div>
                 <div id="viewer-loading-text" class="text-sm font-semibold text-indigo-200">Đang nạp tài liệu bảo mật...</div>
             </div>
 
-            <div id="document-stage" class="relative bg-white shadow-2xl rounded-lg overflow-hidden transition-transform origin-top" style="min-width: 300px; max-width: 920px; width: 100%;">
-                <div id="watermark-container" class="watermark-layer"></div>
-                <div id="forensic-floater"></div>
-
-                <div id="pdf-viewer-container" class="hidden flex justify-center bg-white p-2 min-h-[600px]">
-                    <canvas id="pdf-canvas" class="max-w-full h-auto block"></canvas>
+            <div id="document-stage" class="relative bg-white shadow-2xl rounded-lg overflow-hidden mx-auto shrink-0">
+                <!-- Vùng hiển thị PDF (On-Demand Canvas sắc nét theo Zoom) -->
+                <div id="pdf-viewer-container" class="hidden">
+                    <canvas id="pdf-canvas" class="block"></canvas>
                 </div>
 
-                <div id="docx-viewer-container" class="hidden p-8 sm:p-12 docx-content bg-white min-h-[700px]"></div>
+                <!-- Vùng hiển thị Word (.docx chỉ đọc) -->
+                <div id="docx-viewer-container" class="docx-content hidden bg-white text-slate-800 p-6 sm:p-12 min-h-[760px] leading-relaxed"></div>
+
+                <!-- Lớp 4: Lưới Watermark động -->
+                <div id="watermark-container" class="watermark-layer"></div>
+
+                <!-- Watermark Forensic di chuyển ngẫu nhiên -->
+                <div id="forensic-floater"></div>
+            </div>
+        </div>
+
+        <!-- Lớp 10: Rèm cảm ứng Chạm giữ để đọc trên di động -->
+        <div id="mobile-touch-shield" class="hidden mobile-shield-locked flex items-center justify-center px-6">
+            <div id="mobile-shield-hint" class="max-w-sm w-full bg-slate-900/95 border border-rose-500/40 rounded-2xl p-6 text-center shadow-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="hand" class="w-6 h-6"></i>
+                </div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-rose-300 mb-1.5">Chế độ chống chụp di động</div>
+                <p class="text-sm font-bold text-white mb-2">Chạm & giữ 1 ngón tay lên màn hình để đọc</p>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Nội dung chỉ mở theo vùng ngón tay đang giữ. Khi nhấc tay để bấm phím chụp màn hình, trang sẽ <strong class="text-rose-300">tự động che đen tức thì</strong>. Cử chỉ vuốt 3 ngón cũng bị khóa ngay lập tức.
+                </p>
             </div>
         </div>
 
         <div id="spotlight-overlay" class="hidden"></div>
+
+        <!-- ==================== BẢNG ĐIỀU KHIỂN ZOOM (PC & DI ĐỘNG) ==================== -->
+        <div id="zoom-control-dock" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-[55] w-[calc(100%-1.5rem)] max-w-xl pointer-events-none flex justify-center">
+            <!-- Bảng Zoom mở rộng -->
+            <div id="zoom-control-panel" class="pointer-events-auto w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-2xl shadow-2xl p-3 space-y-2.5 text-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="text-xs font-bold text-white">Bảng điều khiển Zoom</span>
+                        <span id="zoom-panel-pct" class="px-2 py-0.5 rounded-md bg-indigo-600/25 border border-indigo-500/40 text-[11px] font-mono font-bold text-indigo-200">100%</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="fitToWidth()" title="Khớp chiều rộng màn hình" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-sky-300 border border-slate-700 transition">Vừa rộng</button>
+                        <button type="button" onclick="fitToPage()" title="Xem trọn vẹn cả trang" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-300 border border-slate-700 transition">Vừa trang</button>
+                        <button type="button" onclick="setZoomLevel(1.0, true)" title="Đặt lại 100% (Phím 0)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 transition">100%</button>
+                        <button type="button" onclick="toggleZoomPanel(false)" title="Thu gọn bảng Zoom" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center border border-slate-700 transition">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thanh trượt phóng to / thu nhỏ mượt (50% -> 300%) -->
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="changeZoom(-0.2)" title="Thu nhỏ (-)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white border border-slate-700 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex-1 flex flex-col gap-1">
+                        <input type="range" id="zoom-range-slider" min="50" max="300" step="5" value="100" oninput="handleZoomSliderInput(this.value)" onchange="handleZoomSliderCommit(this.value)" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[10px] font-mono text-slate-500 px-0.5">
+                            <span>50%</span>
+                            <span>100%</span>
+                            <span>200%</span>
+                            <span>300%</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="changeZoom(0.2)" title="Phóng to (+)" class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-md shadow-indigo-600/30 flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Các mức phóng nhanh -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    <button type="button" data-zoom="0.5" onclick="setZoomLevel(0.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">50%</button>
+                    <button type="button" data-zoom="0.75" onclick="setZoomLevel(0.75, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">75%</button>
+                    <button type="button" data-zoom="1" onclick="setZoomLevel(1.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-600 text-white border border-indigo-500 shrink-0 transition">100%</button>
+                    <button type="button" data-zoom="1.25" onclick="setZoomLevel(1.25, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">125%</button>
+                    <button type="button" data-zoom="1.5" onclick="setZoomLevel(1.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">150%</button>
+                    <button type="button" data-zoom="2" onclick="setZoomLevel(2.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">200%</button>
+                    <button type="button" data-zoom="2.5" onclick="setZoomLevel(2.5, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">250%</button>
+                    <button type="button" data-zoom="3" onclick="setZoomLevel(3.0, true)" class="zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition">300%</button>
+                </div>
+            </div>
+
+            <!-- Nút thu gọn khi ẩn bảng Zoom -->
+            <button type="button" id="zoom-panel-minimized" onclick="toggleZoomPanel(true)" class="hidden pointer-events-auto px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-indigo-500/50 text-white shadow-2xl text-xs font-bold flex items-center gap-2 transition">
+                <i data-lucide="zoom-in" class="w-4 h-4 text-indigo-400"></i>
+                <span>Zoom: <span id="zoom-mini-pct" class="font-mono text-indigo-300">100%</span></span>
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+        </div>
     </div>
 
     <!-- ==================== BLACKOUT SHIELD ==================== -->
@@ -858,8 +980,8 @@ create policy "DocShield Public Delete" on storage.objects
         }
 
         // ==================== 2. CẤU HÌNH TÀI KHOẢN ADMIN & SUPABASE MẶC ĐỊNH ====================
-        const DEFAULT_SUPABASE_URL = 'https://nkobwbhkuqnqhojkdhnw.supabase.co';
-        const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_0QzBsbjv_pfW4iUZZqCOtQ_HMZ5k0R3';
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_ANON_KEY = '';
         const DEFAULT_SUPABASE_BUCKET = 'docshield-files';
 
         const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v1';
@@ -982,7 +1104,7 @@ create policy "DocShield Public Delete" on storage.objects
             const pagesText = [
                 'DocShield Pro Enterprise - Tai lieu Mat 2026 (Trang 1/3) - On-Demand Canvas',
                 'Trang 2/3 - Ho tro tep PDF sieu nang >50MB den 500MB bang IndexedDB & Supabase',
-                'Trang 3/3 - 9 Lop Bao Mat: Chan Tai, Chan In, Watermark, Gioi han luot & Thiet bi'
+                'Trang 3/3 - 10 Lop Bao Mat: Chan Tai, Chan In, Watermark, Chong Chup Di Dong'
             ];
             let objects = [];
             objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
@@ -991,37 +1113,58 @@ create policy "DocShield Public Delete" on storage.objects
                 objects.push(`${3 + i} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents ${6 + i} 0 R >>\nendobj\n`);
             }
             for (let i = 0; i < 3; i++) {
-                const stream = `BT /F1 14 Tf 50 720 Td (${pagesText[i]}) Tj 0 -35 Td (Tai lieu nay duoc render truc tiep len Canvas bang PDF.js.) Tj 0 -25 Td (Khong cho tai ve, khong cho in an, tu dong xa RAM khi dong.) Tj ET`;
+                const stream = `BT\n/F1 16 Tf\n50 720 Td\n(${pagesText[i]}) Tj\n0 -36 Td\n/F1 12 Tf\n(He thong chia se tai lieu bao mat chi xem - Khong cho phep tai ve hoac in an.) Tj\n0 -24 Td\n(Moi luot mo deu duoc ghi nhan Email, Ma thiet bi va Thoi gian thuc.) Tj\nET`;
                 objects.push(`${6 + i} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
             }
             objects.push('9 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
 
             let pdf = '%PDF-1.4\n';
-            let offsets = [0];
-            for (const obj of objects) { offsets.push(pdf.length); pdf += obj; }
-            const xrefStart = pdf.length;
-            pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-            for (let i = 1; i <= objects.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-            pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+            const offsets = [0];
+            for (const obj of objects) {
+                offsets.push(pdf.length);
+                pdf += obj;
+            }
+            const xrefOffset = pdf.length;
+            pdf += `xref\n0 ${objects.length + 1}\n`;
+            pdf += '0000000000 65535 f \n';
+            for (let i = 1; i <= objects.length; i++) {
+                pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+            }
+            pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
             return new Blob([pdf], { type: 'application/pdf' });
         }
 
-        // ==================== 5. TRẠNG THÁI ỨNG DỤNG & 9 LỚP BẢO MẬT ====================
+        // ==================== 5. TRẠNG THÁI ỨNG DỤNG & 10 LỚP BẢO MẬT ====================
         const DEFAULT_LAYERS = [
             { id: 'blockDownload', num: 1, icon: 'file-x', title: 'Chặn tải PDF', desc: 'Render canvas, loại bỏ nút tải, tự động hủy Blob URL khi đóng.', enabled: true },
             { id: 'blockPrint', num: 2, icon: 'printer-check', title: 'Chặn in ấn', desc: 'Ghi đè window.print(), chặn Ctrl+P/Cmd+P và ẩn trang bằng @media print.', enabled: true },
             { id: 'blockCopy', num: 3, icon: 'copy-x', title: 'Chặn sao chép', desc: 'Chặn bôi đen, chuột phải, kéo thả, Ctrl+C/X/A/S/U.', enabled: true },
-            { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark riêng từng người', desc: 'Lưới watermark Email + Thời gian thực + Mã phiên + Forensic Floater.', enabled: true },
+            { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark khắc trực tiếp PDF', desc: 'Khắc đậm Gmail + Thiết bị + Thời gian vào từng pixel ảnh PDF & lưới chống cắt.', enabled: true },
             { id: 'deviceLimit', num: 5, icon: 'laptop-2', title: 'Giới hạn thiết bị', desc: 'Ràng buộc theo Device ID, tự động chặn nếu vượt số thiết bị cho phép.', enabled: true },
             { id: 'instantRevoke', num: 6, icon: 'zap-off', title: 'Thu hồi quyền xem tức thì', desc: 'Thu hồi quyền từng Gmail hoặc khóa khẩn cấp Kill-switch ngay lập tức.', enabled: true },
-            { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
+            { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình PC', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
             { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay màn hình', desc: 'Strict Focus Lock (rời chuột che đen) + phát hiện mở DevTools.', enabled: true },
-            { id: 'viewLimit', num: 9, icon: 'hash', title: 'Giới hạn số lần xem', desc: 'Tự động đếm và khóa tài liệu ngay khi khách hàng dùng hết số lượt cấp.', enabled: true }
+            { id: 'viewLimit', num: 9, icon: 'hash', title: 'Giới hạn số lần xem', desc: 'Tự động đếm và khóa tài liệu ngay khi khách hàng dùng hết số lượt cấp.', enabled: true },
+            { id: 'mobileShield', num: 10, icon: 'smartphone', title: 'Chống chụp di động (Chạm giữ & 3 ngón)', desc: 'Trên điện thoại chỉ hiện dải chữ tại ngón tay chạm giữ, nhấc tay che đen tức thì & chặn vuốt 3 ngón.', enabled: true }
         ];
+
+        function mergeSecurityLayers(saved) {
+            if (!Array.isArray(saved) || saved.length === 0) {
+                return DEFAULT_LAYERS.map(l => ({ ...l }));
+            }
+            const enabledMap = {};
+            saved.forEach(item => { if (item && item.id) enabledMap[item.id] = item.enabled; });
+            return DEFAULT_LAYERS.map(def => ({
+                ...def,
+                enabled: Object.prototype.hasOwnProperty.call(enabledMap, def.id) ? Boolean(enabledMap[def.id]) : def.enabled
+            }));
+        }
+
+        const IS_TOUCH_DEVICE = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
         let documents = [];
         let auditLogs = [];
-        let securityLayers = JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null') || DEFAULT_LAYERS;
+        let securityLayers = mergeSecurityLayers(JSON.parse(localStorage.getItem(LAYERS_KEY) || 'null'));
         let supabaseClient = null;
         let activeSupabaseCfg = null;
         let logFilter = 'all';
@@ -1029,7 +1172,7 @@ create policy "DocShield Public Delete" on storage.objects
 
         let currentManageDocId = null;
         let currentClientDoc = null;
-        let activeViewerUser = { email: '', sessionId: '', isAdminPreview: false };
+        let activeViewerUser = { email: '', sessionId: '', quotaLabel: '', isAdminPreview: false };
         let currentViewingDoc = null;
         let activeObjectUrl = null;
         let pdfDocInstance = null;
@@ -1037,8 +1180,17 @@ create policy "DocShield Public Delete" on storage.objects
         let currentPdfPage = 1;
         let totalPdfPages = 1;
         let currentZoom = 1.0;
+        let pdfBaseWidth = 612;
+        let pdfBaseHeight = 792;
+        let docxBaseWidth = 768;
+        let zoomRenderTimer = null;
+        let zoomPanelExpanded = true;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1.0;
         let spotlightActive = false;
         let strictFocusActive = true;
+        let mobileShieldActive = false;
+        let isTouchHolding = false;
         let watermarkTimer = null;
         let forensicTimer = null;
         let devToolsCheckTimer = null;
@@ -1939,8 +2091,8 @@ create policy "DocShield Public Delete" on storage.objects
             }
 
             currentClientDoc = found;
-            if (Array.isArray(found.layers) && found.layers.length === 9) {
-                securityLayers = found.layers;
+            if (Array.isArray(found.layers) && found.layers.length >= 9) {
+                securityLayers = mergeSecurityLayers(found.layers);
             }
             document.getElementById('client-gate-doc-title').textContent = found.title;
             document.getElementById('client-gate-doc-meta').textContent = `${found.type.toUpperCase()} • ${found.sizeLabel || ''} ${found.syncedCloud ? '• Đồng bộ đám mây' : ''}`;
@@ -1998,8 +2150,8 @@ create policy "DocShield Public Delete" on storage.objects
                     return;
                 }
                 currentClientDoc = fresh;
-                if (Array.isArray(fresh.layers) && fresh.layers.length === 9) {
-                    securityLayers = fresh.layers;
+                if (Array.isArray(fresh.layers) && fresh.layers.length >= 9) {
+                    securityLayers = mergeSecurityLayers(fresh.layers);
                 }
             }
 
@@ -2072,16 +2224,20 @@ create policy "DocShield Public Delete" on storage.objects
             activeViewerUser = {
                 email: viewerEmail,
                 sessionId: 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+                quotaLabel: quotaLabel || '',
                 isAdminPreview
             };
             currentZoom = 1.0;
             spotlightActive = false;
             strictFocusActive = isLayerOn('antiRecording');
+            mobileShieldActive = isLayerOn('mobileShield') && IS_TOUCH_DEVICE;
+            isTouchHolding = false;
             updateStrictFocusBtn();
+            updateMobileShieldUI();
+            toggleZoomPanel(true);
 
             document.getElementById('spotlight-overlay').classList.add('hidden');
-            document.getElementById('document-stage').style.transform = 'scale(1)';
-            document.getElementById('zoom-level').textContent = '100%';
+            updateZoomUI();
             document.getElementById('viewer-title').textContent = docItem.title;
             document.getElementById('viewer-quota-badge').textContent = quotaLabel;
             document.getElementById('viewer-device-info').textContent = `${viewerEmail} • ${CLIENT_DEVICE_ID}`;
@@ -2143,12 +2299,27 @@ create policy "DocShield Public Delete" on storage.objects
                     currentPdfPage = 1;
                     document.getElementById('pdf-total-pages').textContent = totalPdfPages;
                     document.getElementById('pdf-page-input').max = totalPdfPages;
+                    const firstPage = await pdfDocInstance.getPage(1);
+                    const baseVp = firstPage.getViewport({ scale: 1.0 });
+                    pdfBaseWidth = baseVp.width;
+                    pdfBaseHeight = baseVp.height;
+                    const availW = Math.max(260, document.getElementById('viewer-scroll-area').clientWidth - 32);
+                    currentZoom = pdfBaseWidth > availW
+                        ? Math.max(0.5, Math.min(1.0, Math.floor((availW / pdfBaseWidth) * 100) / 100))
+                        : 1.0;
+                    updateZoomUI();
                     await renderSinglePdfPage(1);
                 } else {
                     pdfContainer.classList.add('hidden');
                     pdfControls.classList.add('hidden');
                     pdfControls.classList.remove('flex');
                     docxContainer.classList.remove('hidden');
+
+                    const availW = Math.max(280, document.getElementById('viewer-scroll-area').clientWidth - 32);
+                    docxBaseWidth = Math.min(768, availW);
+                    currentZoom = 1.0;
+                    applyDocxZoomStyles();
+                    updateZoomUI();
 
                     if (docItem.source === 'sample_html') {
                         docxContainer.innerHTML = docItem.htmlContent;
@@ -2184,15 +2355,82 @@ create policy "DocShield Public Delete" on storage.objects
                 activeRenderTask = null;
             }
             const page = await pdfDocInstance.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 1.5 });
+            const baseViewport = page.getViewport({ scale: 1.0 });
+            pdfBaseWidth = baseViewport.width;
+            pdfBaseHeight = baseViewport.height;
+
+            // Tính tỷ lệ vẽ độ phân giải cao để chữ luôn sắc nét khi phóng to tới 300%
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const maxDim = Math.max(pdfBaseWidth, pdfBaseHeight, 1);
+            const maxSafeScale = 3600 / maxDim;
+            const renderScale = Math.min(Math.max(1.5, currentZoom * dpr), maxSafeScale);
+
+            const viewport = page.getViewport({ scale: renderScale });
             const canvas = document.getElementById('pdf-canvas');
             const ctx = canvas.getContext('2d');
             canvas.height = viewport.height;
             canvas.width = viewport.width;
+            canvas.style.width = `${Math.round(pdfBaseWidth * currentZoom)}px`;
+            canvas.style.height = `${Math.round(pdfBaseHeight * currentZoom)}px`;
+
             activeRenderTask = page.render({ canvasContext: ctx, viewport });
-            try { await activeRenderTask.promise; } catch (err) { if (err.name !== 'RenderingCancelledException') console.error(err); }
-            finally { activeRenderTask = null; }
+            try {
+                await activeRenderTask.promise;
+                if (isLayerOn('watermark')) {
+                    bakeWatermarkOnPdfCanvas(canvas);
+                }
+            } catch (err) {
+                if (err.name !== 'RenderingCancelledException') console.error(err);
+            } finally {
+                activeRenderTask = null;
+            }
             document.getElementById('pdf-page-input').value = pageNum;
+        }
+
+        // Khắc Watermark đậm trực tiếp lên từng pixel trang PDF (chống cắt ảnh / chống chụp bằng điện thoại khác)
+        function bakeWatermarkOnPdfCanvas(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const emailTxt = activeViewerUser.email || 'DOCSHIELD PROTECTED';
+            const nowStr = new Date().toLocaleString('vi-VN');
+            const metaTxt = `${CLIENT_DEVICE_ID} • ${activeViewerUser.quotaLabel || 'CHỈ XEM'} • ${nowStr}`;
+
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.rotate(-28 * Math.PI / 180);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const stepX = Math.max(270, Math.floor(w / 2.2));
+            const stepY = Math.max(155, Math.floor(h / 5.2));
+
+            for (let y = -h; y <= h; y += stepY) {
+                for (let x = -w; x <= w; x += stepX) {
+                    ctx.font = '700 15px Inter, system-ui, sans-serif';
+                    ctx.fillStyle = 'rgba(190, 18, 60, 0.25)';
+                    ctx.fillText(emailTxt, x, y - 9);
+
+                    ctx.font = '600 11px ui-monospace, SFMono-Regular, monospace';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.23)';
+                    ctx.fillText(metaTxt, x, y + 9);
+                }
+            }
+            ctx.restore();
+
+            // Thanh truy vết Forensic khắc cứng ở mép trên & dưới từng trang PDF
+            ctx.save();
+            ctx.fillStyle = 'rgba(190, 18, 60, 0.12)';
+            ctx.fillRect(0, 0, w, 26);
+            ctx.fillRect(0, h - 26, w, 26);
+            ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+            ctx.fillStyle = 'rgba(159, 18, 57, 0.90)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const bannerTxt = `CHỈ XEM • ${emailTxt} • ${CLIENT_DEVICE_ID} • ${activeViewerUser.sessionId} • ${nowStr}`;
+            ctx.fillText(bannerTxt, w / 2, 13, w - 16);
+            ctx.fillText(bannerTxt, w / 2, h - 13, w - 16);
+            ctx.restore();
         }
 
         function changePdfPage(delta) {
@@ -2209,24 +2447,126 @@ create policy "DocShield Public Delete" on storage.objects
             renderSinglePdfPage(currentPdfPage);
         }
 
+        // ==================== HỆ THỐNG ĐIỀU KHIỂN ZOOM (50% - 300%, SẮC NÉT, PINCH & WHEEL) ====================
+        function toggleZoomPanel(forceState) {
+            zoomPanelExpanded = typeof forceState === 'boolean' ? forceState : !zoomPanelExpanded;
+            const panel = document.getElementById('zoom-control-panel');
+            const mini = document.getElementById('zoom-panel-minimized');
+            if (panel) panel.classList.toggle('hidden', !zoomPanelExpanded);
+            if (mini) mini.classList.toggle('hidden', zoomPanelExpanded);
+            lucide.createIcons();
+        }
+
+        function updateZoomUI() {
+            const pct = Math.round(currentZoom * 100);
+            const pctStr = `${pct}%`;
+            const topEl = document.getElementById('zoom-level');
+            const panelEl = document.getElementById('zoom-panel-pct');
+            const miniEl = document.getElementById('zoom-mini-pct');
+            const sliderEl = document.getElementById('zoom-range-slider');
+
+            if (topEl) topEl.textContent = pctStr;
+            if (panelEl) panelEl.textContent = pctStr;
+            if (miniEl) miniEl.textContent = pctStr;
+            if (sliderEl) sliderEl.value = String(Math.min(300, Math.max(50, pct)));
+
+            document.querySelectorAll('.zoom-preset-btn').forEach(btn => {
+                const val = parseFloat(btn.getAttribute('data-zoom'));
+                const isActive = Math.abs(val - currentZoom) < 0.03;
+                btn.className = isActive
+                    ? 'zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-600 text-white border border-indigo-500 shrink-0 transition'
+                    : 'zoom-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0 transition';
+            });
+        }
+
+        function applyDocxZoomStyles() {
+            const docxEl = document.getElementById('docx-viewer-container');
+            if (!docxEl) return;
+            docxEl.style.width = `${Math.round(docxBaseWidth * currentZoom)}px`;
+            docxEl.style.fontSize = `${(15 * currentZoom).toFixed(2)}px`;
+        }
+
+        function setZoomLevel(targetZoom, rerenderNow = false) {
+            const clamped = Math.min(3.0, Math.max(0.5, Math.round(targetZoom * 100) / 100));
+            currentZoom = clamped;
+            updateZoomUI();
+
+            if (!currentViewingDoc) return;
+
+            if (currentViewingDoc.type === 'pdf') {
+                const canvas = document.getElementById('pdf-canvas');
+                if (canvas) {
+                    canvas.style.width = `${Math.round(pdfBaseWidth * currentZoom)}px`;
+                    canvas.style.height = `${Math.round(pdfBaseHeight * currentZoom)}px`;
+                }
+                clearTimeout(zoomRenderTimer);
+                if (rerenderNow) {
+                    renderSinglePdfPage(currentPdfPage);
+                } else {
+                    // Trì hoãn nhẹ 160ms khi kéo thanh trượt hoặc chụm tay để mượt 60fps rồi vẽ lại chữ sắc nét
+                    zoomRenderTimer = setTimeout(() => {
+                        if (currentViewingDoc && currentViewingDoc.type === 'pdf') {
+                            renderSinglePdfPage(currentPdfPage);
+                        }
+                    }, 160);
+                }
+            } else {
+                applyDocxZoomStyles();
+            }
+        }
+
+        function handleZoomSliderInput(val) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num)) setZoomLevel(num / 100, false);
+        }
+
+        function handleZoomSliderCommit(val) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num)) setZoomLevel(num / 100, true);
+        }
+
         function changeZoom(delta) {
-            currentZoom = Math.min(2.0, Math.max(0.5, currentZoom + delta));
-            document.getElementById('document-stage').style.transform = `scale(${currentZoom})`;
-            document.getElementById('zoom-level').textContent = `${Math.round(currentZoom * 100)}%`;
+            setZoomLevel(currentZoom + delta, false);
+        }
+
+        function fitToWidth() {
+            const scrollArea = document.getElementById('viewer-scroll-area');
+            if (!scrollArea || !currentViewingDoc) return;
+            const availW = Math.max(260, scrollArea.clientWidth - 36);
+            if (currentViewingDoc.type === 'pdf') {
+                setZoomLevel(availW / Math.max(pdfBaseWidth, 1), true);
+            } else {
+                setZoomLevel(availW / Math.max(docxBaseWidth, 1), true);
+            }
+        }
+
+        function fitToPage() {
+            const scrollArea = document.getElementById('viewer-scroll-area');
+            if (!scrollArea || !currentViewingDoc) return;
+            const availW = Math.max(260, scrollArea.clientWidth - 36);
+            const availH = Math.max(280, scrollArea.clientHeight - 160);
+            if (currentViewingDoc.type === 'pdf') {
+                const scaleW = availW / Math.max(pdfBaseWidth, 1);
+                const scaleH = availH / Math.max(pdfBaseHeight, 1);
+                setZoomLevel(Math.min(scaleW, scaleH), true);
+            } else {
+                setZoomLevel(0.85, true);
+            }
         }
 
         function fitToScreen() {
-            currentZoom = 1.0;
-            document.getElementById('document-stage').style.transform = 'scale(1)';
-            document.getElementById('zoom-level').textContent = '100%';
+            fitToWidth();
         }
 
         async function closeViewer() {
             currentViewingDoc = null;
             spotlightActive = false;
+            mobileShieldActive = false;
+            isTouchHolding = false;
             clearInterval(watermarkTimer);
             clearInterval(forensicTimer);
             clearInterval(devToolsCheckTimer);
+            clearTimeout(zoomRenderTimer);
 
             if (activeRenderTask) { try { activeRenderTask.cancel(); } catch (_) {} activeRenderTask = null; }
             if (pdfDocInstance) { try { await pdfDocInstance.destroy(); } catch (_) {} pdfDocInstance = null; }
@@ -2234,17 +2574,22 @@ create policy "DocShield Public Delete" on storage.objects
 
             const canvas = document.getElementById('pdf-canvas');
             canvas.width = 0; canvas.height = 0;
-            document.getElementById('docx-viewer-container').innerHTML = '';
+            canvas.style.width = ''; canvas.style.height = '';
+            const docxEl = document.getElementById('docx-viewer-container');
+            docxEl.innerHTML = '';
+            docxEl.style.width = '';
+            docxEl.style.fontSize = '';
 
             document.getElementById('secure-viewer').classList.add('hidden');
             document.getElementById('secure-viewer').classList.remove('flex');
             document.getElementById('spotlight-overlay').classList.add('hidden');
+            document.getElementById('mobile-touch-shield').classList.add('hidden');
         }
 
-        // ==================== 13. BẢO MẬT 9 LỚP, WATERMARK, CHỐNG CHỤP/QUAY ====================
+        // ==================== 13. BẢO MẬT 10 LỚP, WATERMARK, CHỐNG CHỤP PC & DI ĐỘNG ====================
         function renderSecurityLayers() {
             const activeCount = securityLayers.filter(l => l.enabled).length;
-            document.getElementById('layers-active-badge').textContent = `${activeCount}/9 BẬT`;
+            document.getElementById('layers-active-badge').textContent = `${activeCount}/${securityLayers.length} BẬT`;
             const grid = document.getElementById('security-layers-grid');
             grid.innerHTML = securityLayers.map(layer => `
                 <div class="p-4 rounded-xl border ${layer.enabled ? 'border-emerald-500/30 bg-slate-950/70' : 'border-slate-800 bg-slate-950/30 opacity-70'} transition flex flex-col justify-between gap-3">
@@ -2299,6 +2644,128 @@ create policy "DocShield Public Delete" on storage.objects
             lucide.createIcons();
         }
 
+        // ==================== CƠ CHẾ CHỐNG CHỤP DI ĐỘNG (CHẠM GIỮ ĐỂ ĐỌC & CHẶN 3 NGÓN) ====================
+        function toggleMobileShield() {
+            // Khóa không cho khách hàng tự tắt khi đang mở trên điện thoại và Admin đã bật Lớp 10
+            if (IS_TOUCH_DEVICE && !activeViewerUser.isAdminPreview && isLayerOn('mobileShield')) {
+                showToast('Chế độ chống chụp di động đang được Quản trị viên khóa bắt buộc!', 'warning');
+                return;
+            }
+            mobileShieldActive = !mobileShieldActive;
+            isTouchHolding = false;
+            updateMobileShieldUI();
+            showToast(mobileShieldActive
+                ? 'Đã BẬT Rèm chống chụp di động (Chạm giữ để đọc)'
+                : 'Đã TẮT Rèm chống chụp di động', mobileShieldActive ? 'success' : 'info');
+        }
+
+        function updateMobileShieldUI() {
+            const shield = document.getElementById('mobile-touch-shield');
+            const hint = document.getElementById('mobile-shield-hint');
+            const btn = document.getElementById('mobile-shield-btn');
+
+            if (mobileShieldActive) {
+                shield.classList.remove('hidden', 'mobile-shield-peeking');
+                shield.classList.add('mobile-shield-locked');
+                hint.classList.remove('hidden');
+            } else {
+                shield.classList.add('hidden');
+                shield.classList.remove('mobile-shield-peeking', 'mobile-shield-locked');
+            }
+
+            if (btn) {
+                const lockedForClient = IS_TOUCH_DEVICE && !activeViewerUser.isAdminPreview && isLayerOn('mobileShield');
+                btn.className = mobileShieldActive
+                    ? 'px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold flex items-center gap-1.5 transition'
+                    : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition';
+                btn.innerHTML = `<i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Rèm Mobile: ${mobileShieldActive ? (lockedForClient ? 'KHÓA' : 'BẬT') : 'TẮT'}</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // Điều khiển Rèm chạm giữ để đọc & Chụm 2 ngón phóng to/thu nhỏ trên vùng xem tài liệu
+        const scrollAreaEl = document.getElementById('viewer-scroll-area');
+        function getTouchDistance(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+
+        scrollAreaEl.addEventListener('touchstart', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.touches.length >= 3) {
+                lockMobileShieldImmediately();
+                triggerBlackout('Phát hiện cử chỉ 3 ngón tay chụp màn hình di động.', 'critical');
+                return;
+            }
+            if (e.touches.length === 2) {
+                pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+                pinchStartZoom = currentZoom;
+                if (mobileShieldActive) {
+                    setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
+                }
+                return;
+            }
+            if (mobileShieldActive && e.touches.length === 1) {
+                setMobileShieldPeek(e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        scrollAreaEl.addEventListener('touchmove', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.touches.length >= 3) {
+                lockMobileShieldImmediately();
+                triggerBlackout('Phát hiện cử chỉ vuốt 3 ngón chụp màn hình di động.', 'critical');
+                return;
+            }
+            if (e.touches.length === 2 && pinchStartDist > 0) {
+                e.preventDefault();
+                const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                setZoomLevel(pinchStartZoom * (dist / pinchStartDist), false);
+                if (mobileShieldActive) {
+                    setMobileShieldPeek((e.touches[0].clientY + e.touches[1].clientY) / 2);
+                }
+                return;
+            }
+            if (mobileShieldActive && e.touches.length === 1) {
+                setMobileShieldPeek(e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        ['touchend', 'touchcancel'].forEach(evtName => {
+            scrollAreaEl.addEventListener(evtName, (e) => {
+                if (!e.touches || e.touches.length < 2) {
+                    pinchStartDist = 0;
+                }
+                if (!mobileShieldActive) return;
+                if (!e.touches || e.touches.length === 0) {
+                    lockMobileShieldImmediately();
+                }
+            }, { passive: true });
+        });
+
+        // Hỗ trợ Ctrl + Cuộn chuột (hoặc chụm trackpad) trên máy tính để phóng to / thu nhỏ
+        scrollAreaEl.addEventListener('wheel', (e) => {
+            if (!currentViewingDoc) return;
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                changeZoom(e.deltaY < 0 ? 0.12 : -0.12);
+            }
+        }, { passive: false });
+
+        // Hỗ trợ Admin giữ chuột trái trên máy tính để kiểm thử chế độ Rèm Mobile
+        scrollAreaEl.addEventListener('mousedown', (e) => {
+            if (!mobileShieldActive || !currentViewingDoc) return;
+            setMobileShieldPeek(e.clientY);
+        });
+        scrollAreaEl.addEventListener('mousemove', (e) => {
+            if (!mobileShieldActive || !isTouchHolding || !currentViewingDoc) return;
+            setMobileShieldPeek(e.clientY);
+        });
+        ['mouseup', 'mouseleave'].forEach(evtName => {
+            window.addEventListener(evtName, () => {
+                if (mobileShieldActive && isTouchHolding) lockMobileShieldImmediately();
+            });
+        });
+
         document.addEventListener('mousemove', (e) => {
             if (!spotlightActive) return;
             const ov = document.getElementById('spotlight-overlay');
@@ -2350,6 +2817,7 @@ create policy "DocShield Public Delete" on storage.objects
 
         function triggerBlackout(reason, severity = 'critical') {
             if (!currentViewingDoc) return;
+            lockMobileShieldImmediately();
             const shield = document.getElementById('blackout-shield');
             if (!shield.classList.contains('hidden')) return;
             document.getElementById('blackout-reason').textContent = reason;
@@ -2394,6 +2862,11 @@ create policy "DocShield Public Delete" on storage.objects
             if (currentViewingDoc.type === 'pdf' && document.activeElement.id !== 'pdf-page-input') {
                 if (e.key === 'ArrowRight') { e.preventDefault(); changePdfPage(1); return; }
                 if (e.key === 'ArrowLeft') { e.preventDefault(); changePdfPage(-1); return; }
+            }
+            if (document.activeElement.id !== 'pdf-page-input') {
+                if (e.key === '+' || e.key === '=') { e.preventDefault(); changeZoom(0.15); return; }
+                if (e.key === '-') { e.preventDefault(); changeZoom(-0.15); return; }
+                if (e.key === '0' && (e.ctrlKey || e.metaKey || !e.shiftKey)) { e.preventDefault(); setZoomLevel(1.0, true); return; }
             }
             if (e.key === 'PrintScreen' && isLayerOn('antiScreenshot')) {
                 e.preventDefault();
