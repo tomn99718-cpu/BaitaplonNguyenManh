@@ -125,8 +125,8 @@ export const DEFAULT_LAYERS: SecurityLayer[] = [
     { id: 'watermark', num: 4, icon: 'stamp', title: 'Watermark khắc trực tiếp PDF', desc: 'Khắc đậm Gmail + Thiết bị + Thời gian vào từng pixel ảnh PDF & lưới chống cắt.', enabled: true },
     { id: 'deviceLimit', num: 5, icon: 'laptop-2', title: 'Giới hạn thiết bị', desc: 'Ràng buộc theo Device ID, tự động chặn nếu vượt số thiết bị cho phép.', enabled: true },
     { id: 'instantRevoke', num: 6, icon: 'zap-off', title: 'Thu hồi quyền xem tức thì', desc: 'Thu hồi quyền từng Gmail hoặc khóa khẩn cấp Kill-switch ngay lập tức.', enabled: true },
-    { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp màn hình PC', desc: 'Blackout Shield khi nhấn PrintScreen/mất focus/chuyển tab + Rèm Spotlight.', enabled: true },
-    { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay màn hình', desc: 'Strict Focus Lock (rời chuột che đen) + phát hiện mở DevTools.', enabled: true },
+    { id: 'antiScreenshot', num: 7, icon: 'camera-off', title: 'Chống chụp & cắt màn hình PC/Laptop', desc: 'Khóa 0ms phím Win/Cmd/Alt (Snipping Tool, Zalo), quét Focus 60fps, Rèm Spotlight khóa vùng đọc PC & App Desktop WDA_EXCLUDEFROMCAPTURE.', enabled: true },
+    { id: 'antiRecording', num: 8, icon: 'video-off', title: 'Chống quay & chia sẻ màn hình', desc: 'Chặn API getDisplayMedia, Strict Focus Lock (rời chuột che đen) + phát hiện mở DevTools.', enabled: true },
     { id: 'viewLimit', num: 9, icon: 'hash', title: 'Giới hạn số lần xem', desc: 'Tự động đếm và khóa tài liệu ngay khi khách hàng dùng hết số lượt cấp.', enabled: true },
     { id: 'mobileShield', num: 10, icon: 'smartphone', title: 'Chống chụp di động (Chạm giữ & 3 ngón + App FLAG_SECURE)', desc: 'Trên web di động chỉ hiện dải chữ tại ngón tay chạm giữ & chặn vuốt 3 ngón; trên App Android khóa cứng phím chụp bằng FLAG_SECURE.', enabled: true }
 ];

@@ -1,0 +1,38 @@
+{
+  "name": "hucesupporter-desktop-drm",
+  "productName": "Nguyen Manh HUCESUPPORTER",
+  "version": "2.0.0",
+  "description": "Nguyễn Mạnh HUCESUPPORTER — Ứng dụng Máy tính Bảo mật Chống Chụp/Cắt/Quay Màn Hình 100% (Windows WDA_EXCLUDEFROMCAPTURE & macOS NSWindowSharingNone)",
+  "main": "main.cjs",
+  "author": "Nguyễn Mạnh HUCESUPPORTER",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "vn.edu.huce.supporter.desktop",
+    "productName": "NguyenManh-HUCESUPPORTER",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "artifactName": "NguyenManh-HUCESUPPORTER-Win64-AntiCapture.exe"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "artifactName": "NguyenManh-HUCESUPPORTER-macOS-AntiCapture.dmg"
+    }
+  }
+}

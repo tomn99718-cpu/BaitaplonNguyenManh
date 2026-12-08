@@ -1,0 +1,43 @@
+name: Build Windows Anti-Screen-Capture Desktop App (.exe)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Build latest Web Single-File Bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy Web Bundle into Desktop Container
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "desktop/web" | Out-Null
+          Copy-Item -Path "dist/index.html" -Destination "desktop/web/index.html" -Force
+
+      - name: Install Electron & Build Portable Windows .exe (WDA_EXCLUDEFROMCAPTURE)
+        working-directory: ./desktop
+        run: |
+          npm install
+          npm run dist:win
+
+      - name: Upload Windows .exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NguyenManh-HUCESUPPORTER-Win64-AntiCapture
+          path: desktop/dist/*.exe
+          retention-days: 30
