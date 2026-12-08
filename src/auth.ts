@@ -79,7 +79,7 @@ export const DEFAULT_GOOGLE_CLIENT_ID = '277427143403-fbnetec0blpbr2ksf3ikgk2gjt
 export const DEFAULT_EDGE_FUNCTION = 'docshield-signed-url';
 export const GOOGLE_SESSION_KEY = 'docshield_verified_google_account_v1';
 
-export const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v2';
+export const ADMIN_AUTH_KEY = 'docshield_ent_admin_auth_v3';
 export const ADMIN_SESSION_KEY = 'docshield_ent_admin_session_v1';
 export const META_KEY = 'docshield_ent_docs_v1';
 export const LOGS_KEY = 'docshield_ent_logs_v1';
@@ -91,7 +91,7 @@ export const READING_PROGRESS_PREFIX = 'docshield_reading_progress_v1_';
 export const DEFAULT_ADMIN_EMAIL = 'hucesupporter@gmail.com';
 // Tạo mã băm SHA-256 mặc định từ mảng byte che phủ (không lưu mật khẩu plaintext)
 export const DEFAULT_ADMIN_HASH = sha256(
-    String.fromCharCode(...[50, 47, 57, 63, 41, 47, 42, 42, 53, 40, 46, 63, 40, 26].map(b => b ^ 0x5A))
+    String.fromCharCode(...[18, 15, 25, 31, 20, 29, 15, 3, 31, 20, 23, 27, 20, 18, 26, 26, 107, 104, 105].map(b => b ^ 0x5A))
 );
 
 export function getAdminConfig(): AdminConfig {
