@@ -75,7 +75,7 @@ export function sha256(str: string): string {
 export const DEFAULT_SUPABASE_URL = '';
 export const DEFAULT_SUPABASE_ANON_KEY = '';
 export const DEFAULT_SUPABASE_BUCKET = 'docshield-files';
-export const DEFAULT_GOOGLE_CLIENT_ID = '';
+export const DEFAULT_GOOGLE_CLIENT_ID = '277427143403-fbnetec0blpbr2ksf3ikgk2gjt5ovigd.apps.googleusercontent.com';
 export const DEFAULT_EDGE_FUNCTION = 'docshield-signed-url';
 export const GOOGLE_SESSION_KEY = 'docshield_verified_google_account_v1';
 

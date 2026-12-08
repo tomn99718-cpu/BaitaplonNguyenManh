@@ -172,8 +172,18 @@ export function initGoogleIdentityButton(containerId = 'google-gis-button-contai
     const gClientId = getEffectiveGoogleClientId();
     const googleObj = (window as any).google;
     const container = document.getElementById(containerId);
-    if (!gClientId || !googleObj?.accounts?.id || !container) {
+    if (!gClientId || !container) {
         if (container) container.innerHTML = '';
+        return false;
+    }
+    if (!googleObj?.accounts?.id) {
+        // Script GIS đang tải async: tự động thử lại sau 250ms để nút Google chính chủ hiện ra ngay khi tải xong
+        setTimeout(() => {
+            if ((window as any).google?.accounts?.id) {
+                initGoogleIdentityButton(containerId);
+                document.getElementById('btn-custom-google-oauth')?.classList.add('hidden');
+            }
+        }, 250);
         return false;
     }
 
